@@ -5,7 +5,7 @@ try{
  const page=await browser.newPage({viewport:{width:640,height:480}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{const Original=window.AudioContext;window.AudioContext=class extends Original{constructor(...args){super(...args);window.audioForTest=this;}};window.SunsetRushNative={app:{addListener:async(name,fn)=>{window.nativeStateForTest=fn;return{remove(){}};}}};});
  await page.goto((process.env.GAME_URL||'http://127.0.0.1:5173')+'/?test=1');await page.waitForFunction(()=>window.__sunset);
- await page.locator('#mPlay').click();const initial=await page.evaluate(()=>__sunset.audio());assert.equal(initial.sources,6);assert.equal(initial.state,'running');
+ await page.locator('#mPlay').click();const initial=await page.evaluate(()=>__sunset.audio());assert.equal(initial.sources,7);assert.equal(initial.state,'running');
  await page.evaluate(()=>{__sunset.step(190);__sunset.step(80,{g:1});__sunset.step(25,{g:1,n:1});__sunset.tick(.016);});
  assert.deepEqual(await page.evaluate(()=>__sunset.audio()),initial);
  await page.locator('#snd').click();await page.waitForFunction(()=>__sunset.audio().state==='suspended');await page.locator('#snd').click();await page.waitForFunction(()=>__sunset.audio().state==='running');

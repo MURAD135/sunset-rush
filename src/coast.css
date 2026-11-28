@@ -41,3 +41,5 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 @media(max-width:959px){#gBot{width:calc(100% - 20px);padding:6px 0}#gBot .p{max-height:43vh;padding:12px}#gTop{width:calc(100% - 20px);padding:6px 0}#gTop .s,#gTop .mini{display:none}.spec-header{padding-bottom:7px}#gBot .sw button{height:28px;width:28px}#gBot .sw{gap:6px}}
 
 #driveTelemetry{font:600 14px/1.4 system-ui;color:#ffe0a2}#wheelReadout{font:11px/1.5 monospace;color:#fff;background:#102027da;padding:8px;text-align:left}#gearControls{position:fixed;z-index:4;inset-inline-end:18px;top:42%}#gearControls button{background:#223a40;color:white;padding:6px 12px;border-radius:7px}
+
+.sound-mix{display:grid;gap:6px;margin:8px 0}.sound-mix label{display:flex;align-items:center;justify-content:space-between}.sound-mix input{accent-color:#edb371}#gBot #cs{flex-wrap:wrap}#gBot #cs button{flex:1 1 20%;min-width:64px}#customQuality{padding:12px 0;font-size:14px}

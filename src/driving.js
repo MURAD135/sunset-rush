@@ -34,3 +34,19 @@ export class RivalPlanner {
     this.lane=chosen;this.speedLimit=limit;
   }
 }
+
+const racecraft=[
+ {grip:.92,reaction:.74,pace:.98},{grip:.97,reaction:.52,pace:1.02},
+ {grip:.90,reaction:.87,pace:.96},{grip:.95,reaction:.64,pace:1}
+];
+// Distance-limited braking envelope across sampled bends, in metres/second.
+export function cornerEnvelope(id,speed,surface,difficulty,samples){
+ const driver=racecraft[id],mu=surface*driver.grip*(.89+difficulty*.055);
+ let target=65*driver.pace;
+ for(const {distance,radius} of samples){
+   const corner=Math.sqrt(Math.max(4,radius)*9.81*mu);
+   const available=Math.max(0,distance-speed*driver.reaction);
+   target=Math.min(target,Math.sqrt(corner*corner+2*9.81*mu*.88*available));
+ }
+ return target;
+}
