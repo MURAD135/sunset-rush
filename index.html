@@ -38,13 +38,17 @@
 <div class="ui mid" id="end" hidden><div class="p"><h2 id="eT"></h2><p id="eS"></p><table id="resultsTable" aria-label="Race results"></table><div class="row"><button class="go" id="again">سباق جديد</button><button id="shr">مشاركة</button><button id="toG">المرآب</button></div></div></div>
 
 <div class="scr" id="menu" hidden>
-  <header class="menu-header"><div class="wordmark"><i>SR</i><span>SUNSET RUSH<small>COASTAL RACING CLUB</small></span></div><span class="edition">VOL. 01 <b> / </b> THE GOLDEN COAST</span></header>
-  <div class="hero"><div class="eyebrow"><i></i> SAN FRANCISCO INSPIRED CIRCUIT</div><h1>CHASE THE<br><em>GOLDEN HOUR.</em></h1><p>ساحل الغروب <span> / </span> 3 LAPS · 5 DRIVERS · ONE FINISH LINE</p>
+  <header class="menu-header"><div class="wordmark"><i>SR</i><span>SUNSET RUSH<small>COASTAL RACING CLUB</small></span></div><span class="edition">4.0 <b> / </b> GOLDEN COAST</span></header>
+  <div class="hero"><h1>Sunset<br><em>Rush.</em></h1><p>موسم الساحل</p>
     <div class="mb"><button class="go" id="mPlay">العب الآن <span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 19L19 5M5 5H19V19" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></button><button class="gh" id="mGar">المرآب والتخصيص</button></div>
-    <div class="menu-links"><button id="mDay">تحدي اليوم · عملات ×2</button><button id="mAch">الإنجازات</button><button id="mSet">الإعدادات</button><button id="mHow">طريقة اللعب</button></div>
+    <div class="menu-links"><button id="mEvents">روزنامة السباقات</button><button id="mDay">تحدي اليوم · عملات ×2</button><button id="mAch">الإنجازات</button><button id="mSet">الإعدادات</button><button id="mHow">طريقة اللعب</button></div>
   </div>
-  <footer class="menu-footer"><span><i class="status-dot"></i> COASTAL ARCADE RACING</span><div class="lvb"><span id="lv"></span><i id="lvi"></i></div><span>BUILT FOR THE DRIVE <b>/</b></span></footer>
+  <footer class="menu-footer"><span><i class="status-dot"></i> COASTAL ARCADE RACING</span><div class="lvb"><span id="lv"></span><i id="lvi"></i></div><span>4.0</span></footer>
 </div>
+<div class="sheet" id="sEvents" hidden><div class="p calendar"><h3>روزنامة السباقات</h3>
+<section><h4>كأس الساحل</h4><p>ثلاث جولات، لفتان في كل جولة</p><p id="cupStatus"></p><button class="go" id="cupStart">الجولة التالية</button></section>
+<section><h4 id="soloCircuit"></h4><p id="soloBest"></p><button class="gh2" id="event-time">ضد الساعة <small>لفة واحدة</small></button><button class="gh2" id="event-drift">تحدي الانجراف <small>انجرف لمدة دقيقة</small></button><button class="gh2" id="event-free">قيادة حرة</button></section>
+<button class="gh2" id="eventsBack">العودة إلى القائمة</button></div></div>
 <div class="sheet" id="sSet" hidden><div class="p"><h3>الإعدادات</h3>
 <div class="rw2"><span>الصوت</span><button class="tg" id="tgS" role="switch" aria-checked="true" aria-label="الصوت"></button></div>
 <div class="sound-mix"><label>المحرك <input type="range" id="mix-engine" min="0" max="100"></label><label>الطريق والجو <input type="range" id="mix-road" min="0" max="100"></label><label>مؤثرات السباق <input type="range" id="mix-effects" min="0" max="100"></label></div>

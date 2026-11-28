@@ -1,3 +1,4 @@
+import {normalizeEvents} from './events.js';
 import { normalizeSession, normalizeResults } from './profile-data.js';
 // One coherent profile per atomic localStorage write, plus its previous generation.
 // Checksums detect accidental damage; they are NOT anti-cheat or authentication.
@@ -9,12 +10,13 @@ export const defaultStats=()=>({t:0,r:0,w:0,hs:0,ds:0,ns:0,tc:0,mx:0,f:{},a:[],o
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const num=(v,lo=0,hi=1e12)=>typeof v==='number'&&Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo;
 const ids=(v,lo,hi)=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=lo&&n<=hi))]:[];
-export const knownKey=k=>/^sunset-(up|st|day|streak|q|graphics|custom|mix|driving|camera-shake|lang|preferences|session|results)$/.test(k)||/^sunset-g(?:[0-9]|10)(?:-sport|-simcade)?$/.test(k)||/^sunset-best-(?:[0-9]|10)-(?:2|3|5)(?:-sport|-simcade)?$/.test(k);
+export const knownKey=k=>/^sunset-(up|st|day|streak|q|graphics|custom|mix|events|driving|camera-shake|lang|preferences|session|results)$/.test(k)||/^sunset-g(?:[0-9]|10)(?:-sport|-simcade)?$/.test(k)||/^sunset-best-(?:[0-9]|10)-(?:2|3|5)(?:-sport|-simcade)?$/.test(k);
 export function normalizeValue(key,raw){
   if(!knownKey(key))throw Error('Unknown save field');
   if(key==='sunset-day'){if(typeof raw!=='string'||raw.length>64||!Number.isFinite(Date.parse(raw)))throw Error('Invalid daily date');return raw;}
   const v=JSON.parse(raw);let out;
-  if(key==='sunset-session'){out=normalizeSession(v);
+  if(key==='sunset-events'){out=normalizeEvents(v);
+  }else if(key==='sunset-session'){out=normalizeSession(v);
   }else if(key==='sunset-results'){out=normalizeResults(v);
   }else if(key==='sunset-up'){
     if(!object(v)||!Array.isArray(v.u)||typeof v.c!=='number')throw Error('Invalid wallet');
