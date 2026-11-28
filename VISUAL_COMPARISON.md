@@ -7,3 +7,5 @@ Real 1600×1000 Chrome captures from the same scripted showroom and coastal grid
 [Simcade telemetry on the coastal grid](docs/v4/physics/simcade.jpg).
 
 [Blender GT in the showroom](docs/v4/reference/garage.jpg) · [Golden Coast with photographed dusk sky](docs/v4/reference/coast.jpg). Body, canopy and roof use subdivision surfaces. Compare the arch cutouts, continuous roofline, tail lamps, headlands and palm leaflets against the Phase 0 captures.
+
+[Fleet electric after](docs/v4/fleet/electric.jpg) · [original electric selection](docs/v4/baseline/electric.jpg).

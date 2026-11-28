@@ -4,3 +4,4 @@
 1. Separated selection, purchase and loaner drives. Tested funded and unfunded purchases, autosave and reload.
 2. Added a fixed-step drivetrain, wheel loads, slip and telemetry. Tested lap completion and display-rate invariance.
 3. Integrated the original sculpted GT and dusk panorama. Checked mesh resources and repeated garage swaps.
+4. Added fleet variants, circuit landmarks, Extreme and Custom presets. Exercised every circuit and vehicle.

@@ -8,7 +8,13 @@ function panelGeometry(data){
   for(let i=0;i<pos.length/3;i++){uv[2*i]=pos[3*i]*.45+.5;uv[2*i+1]=pos[3*i+2]*.2+.5;}
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(data.i);geo.computeVertexNormals();return geo;
 }
-export function buildFastback(color,opt,reflection,glow){
+// Width, height and length of each body, followed by the greenhouse rake.
+const proportions=[
+ [1,1,1,0],[1.08,.83,1.01,-.18],[.92,1.13,.86,.25],[1.04,.90,.96,-.08],
+ [1.04,.97,1.12,-.16],[.97,1.09,1.03,.28],[1.06,1.03,1.10,-.24],[1,.95,1.06,.19]
+];
+export function buildFastback(color,opt,reflection,glow,model=0){
+ const [width,height,length,rake]=proportions[model];
  const car=new T.Group(),body=new T.Group();car.add(body);
  const paint=new T.MeshPhysicalMaterial({color,metalness:.68,roughness:opt.fin===1?.60:opt.fin===2?.17:.25,clearcoat:opt.fin===1?0:1,clearcoatRoughness:.10,envMap:reflection,envMapIntensity:.72,side:T.DoubleSide});
  const glass=new T.MeshPhysicalMaterial({color:0x152127,metalness:.38,roughness:.11,envMap:reflection,envMapIntensity:.56,clearcoat:1,side:T.DoubleSide});
@@ -27,6 +33,16 @@ export function buildFastback(color,opt,reflection,glow){
    const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
    return mesh(new T.TubeGeometry(path,Math.max(8,points.length*3),r,5,false),mat,0,0,0,parent);
  }
+ if(model===2){
+   for(const x of [-.49,-.16,.16,.49]){mesh(new T.CylinderGeometry(.115,.115,.13,16).rotateX(Math.PI/2),carbon,x,.69,2.17);
+     mesh(new T.CircleGeometry(.095,16),led,x,.69,2.25);}
+   for(const x of [-.60,.60])line([[x,1.25,-.84],[x,1.46,-.50],[x,1.46,.14],[x,1.22,.36]],.031,carbon);
+ }else if(model===6){
+   const scoop=mesh(new T.SphereGeometry(1,18,9),carbon,0,.805,1.30);scoop.scale.set(.41,.11,.55);
+   slab(0,.79,1.74,.63,.088,.065,lens);
+ }else if(model===1||model===3){
+   for(const side of [-1,1]){const inlet=mesh(new T.SphereGeometry(1,16,8),carbon,side*.998,.53,-.69);inlet.scale.set(.045,.16,.42);}
+ }else if(model===7){line([[-.78,.63,2.20],[-.42,.54,2.34],[0,.51,2.39],[.42,.54,2.34],[.78,.63,2.20]],.014,led);}
  mesh(panelGeometry(panels.shell),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){
@@ -83,6 +99,16 @@ export function buildFastback(color,opt,reflection,glow){
    const beam=mesh(new T.ConeGeometry(.65,7,16,1,true).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffe5b5,transparent:true,opacity:.035,depthWrite:false,blending:T.AdditiveBlending}),side*.78,.58,5.70);
    beam.castShadow=false;beam.visible=false;beams.push(beam);
  }
- batchCar(body);car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
+ batchCar(body);
+ // Rake all upper surfaces together, including glass, roof and pillars.
+ if(rake)for(const m of body.children){
+   if(!m.isMesh||!m.visible)continue;
+   m.updateMatrix();const geo=m.geometry;geo.applyMatrix4(m.matrix);
+   m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+   const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+rake*Math.max(0,(p.getY(i)-.80)/.60));
+   geo.computeVertexNormals();geo.computeBoundingSphere();
+ }
+ car.scale.set(width,height,length);
+ car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
  correctColors(car);return car;
 }
