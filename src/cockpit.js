@@ -10,10 +10,17 @@ export function makeCockpit(){
  for(const side of [-1,1]){
    const post=add(new T.CylinderGeometry(.028,.047,.95,9),trim,side*.54,.08,-.60);post.rotation.z=-side*.32;
  }
+ const needles=[];
  for(const x of [-.076,.028]){
    add(new T.CircleGeometry(.049,24),new T.MeshBasicMaterial({color:0x142127}),x,-.157,-.67);
    add(new T.TorusGeometry(.047,.0025,4,24),new T.MeshBasicMaterial({color:0x99aeaa}),x,-.157,-.663);
-   const needle=add(new T.BoxGeometry(.003,.036,.003),new T.MeshBasicMaterial({color:0xfaaa55}),x-.007,-.143,-.658);needle.rotation.z=.5;
+   const pivot=new T.Group();pivot.position.set(x,-.157,-.658);group.add(pivot);
+   const needle=new T.Mesh(new T.BoxGeometry(.003,.037,.003),new T.MeshBasicMaterial({color:0xfaaa55}));
+   needle.position.y=.018;pivot.add(needle);needles.push(pivot);
  }
+ group.userData.update=(steer,speedRatio,rpmRatio)=>{
+   wheel.rotation.z=-steer*.8;
+   [speedRatio,rpmRatio].forEach((ratio,i)=>needles[i].rotation.z=2.27-4.54*Math.max(0,Math.min(ratio,1)));
+ };
  group.userData.wheel=wheel;group.visible=false;return group;
 }

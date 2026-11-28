@@ -28,5 +28,5 @@ try{
  assert.ok(states.some(s=>s.status==='conflict'));checks.push('second tab makes the stale writer read-only');await other.close();
  await page.reload();await ready();assert.equal((await state()).stats.r,7);assert.equal((await state()).coins,350);checks.push('daily award does not repeat on reload');
  await page.locator('#mSet').click();await page.locator('#saveStatus').scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/phase3/save-settings.png'});
- assert.deepEqual(errors,[]);await mkdir('docs/v3/phase3',{recursive:true});await writeFile('docs/v3/phase3/save-browser.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+ assert.deepEqual(errors,[]);await mkdir('artifacts/phase3',{recursive:true});await writeFile('artifacts/phase3/save-browser.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
 }finally{await browser.close();}

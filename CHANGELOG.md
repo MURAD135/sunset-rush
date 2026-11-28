@@ -2,6 +2,15 @@
 
 Following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). This file documents the project: entries here **do not create GitHub Releases**.
 
+## 4.0.0-rc.1 · local review
+
+- Inspect, compare and test-drive loaner cars, paints and upgrade levels. Only an explicit purchase spends coins.
+- Enable Simcade for a four-wheel drivetrain model, manual shifting, driving assists and live telemetry.
+- Drive the Blender GT and seven body variants under a bundled dusk HDR sky. The studio adds contact shadows and the cockpit includes moving gauges.
+- Race against four opponents, switch between five views and replay the last thirty seconds from the results screen.
+- Set records in the time trial and drift event, practice in free drive or earn the Coastal Cup across three rounds.
+- Package the offline Windows build with the launcher, license notices and a SHA-256 checksum.
+
 ## [Unreleased] · قيد التطوير
 
 ### Added

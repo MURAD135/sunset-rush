@@ -33,6 +33,26 @@ try{
   assert.deepEqual(after.session,before.session);
   await p.reload();await p.waitForFunction(()=>window.__sunset);
   assert.deepEqual((await snapshot()).session,before.session);
+  if(balance===20){
+    await p.locator('#mGar').click();
+    for(const vehicle of [6,7]){
+      await p.locator('#cs button').nth(vehicle).click();
+      assert.ok(await p.locator('#buyItem').isDisabled());
+      for(let paint=0;paint<3;paint++){
+        await p.locator('#sw2 button').nth(paint).click();
+        assert.ok(await p.locator('#tryCar').isEnabled());assert.ok(await p.locator('#buyItem').isDisabled());
+      }
+    }
+    await p.locator('#tb button').nth(4).click();
+    for(let upgrade=0;upgrade<5;upgrade++){
+      await p.locator('#up button').nth(upgrade).click();assert.ok(await p.locator('#buyItem').isDisabled());
+      assert.ok(await p.locator('#tryCar').isEnabled());assert.match(await p.locator('#quote').innerText(),/Short by/);
+    }
+    await p.locator('#tryCar').click();
+    await p.evaluate(()=>{__sunset.step(250,{g:1});__sunset.render()});
+    await p.locator('#back').click();
+    assert.equal((await snapshot()).save.coins,balance);assert.deepEqual((await snapshot()).save.upgrades,before.save.upgrades);
+  }
   if(balance===3000){
     await p.locator('#mGar').click();await p.locator('#cs button').nth(7).click();
     await p.locator('#buyItem').click();assert.ok(await p.locator('#buyItem').isHidden());

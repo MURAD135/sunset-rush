@@ -29,6 +29,19 @@ export function studio(group){
   const floor=new T.MeshStandardMaterial({color:0x232e32,metalness:.38,roughness:.32});
   const base=new T.Mesh(new T.CylinderGeometry(5.6,5.7,.14,96),floor);
   base.position.y=-.073;base.receiveShadow=true;group.add(base);
+  // Bake the broad chassis shadow and the four small tire contacts into one decal.
+  const canvas=document.createElement('canvas');canvas.width=192;canvas.height=384;
+  const ctx=canvas.getContext('2d');
+  function footprint(x,y,width,height,opacity){
+    ctx.save();ctx.translate(x,y);ctx.scale(width,height);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,'rgba(6,10,14,'+opacity+')');g.addColorStop(.57,'rgba(6,10,14,'+opacity*.79+')');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  footprint(96,193,89,178,.68);
+  for(const x of [43,149])for(const y of [103,279])footprint(x,y,21,32,.79);
+  const shadow=new T.Mesh(new T.PlaneGeometry(3.2,6),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.007;group.add(shadow);
   const strip=new T.MeshBasicMaterial({color:0xffc18b});
   for(const r of [5.46,5.51]){
     const m=new T.Mesh(new T.RingGeometry(r,r+.018,120),strip);m.rotation.x=-Math.PI/2;m.position.y=.002;group.add(m);

@@ -24,3 +24,8 @@ Keep Three.js r128 and cannon-es for this branch. They already ship offline, run
 | [Unity](https://unity.com/products/unity-personal) | PC/mobile rendering and vehicle rigs, build size and frame pacing on Web | Port gameplay to C# and rebuild UI and saves. Personal eligibility and paid tiers affect cost |
 
 Performance on alternate engines is unmeasured. A migration would need owner approval.
+
+## RC1 scope and remaining work
+Phases 0–7 have playable checkpoints. The car and paid-item flows, deterministic driving model, fleet, race calendar, save migration and offline package have regression coverage. Results and capture links are in PROGRESS.md and VISUAL_COMPARISON.md.
+
+The driving surface is planar. Road grades and wheel contact on varying terrain require changes to collision geometry and lap tests. Screen-space reflections, a weather transition system, cosmetic damage, independent wheel force feedback and physical phone validation are outside this checkpoint. Full-frame post-processing needs a measured mobile budget before introducing more render passes.

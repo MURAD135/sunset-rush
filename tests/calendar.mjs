@@ -30,6 +30,14 @@ try{
  await page.locator('#cupStart').click();
  for(let i=0;i<3;i++){
    await finishRace();assert.equal((await saved()).stats.r,i+1);
+   if(i===2){
+     const before=await page.evaluate(()=>({time:__sunset.state().time,s:__sunset.save().stats.r,coins:__sunset.save().coins}));
+     await page.locator('#watchReplay').click();
+     await page.evaluate(()=>{for(let i=0;i<12;i++)__sunset.tick(.1);__sunset.render()});
+     assert.ok(await page.locator('#exitReplay').isVisible());
+     await page.locator('#exitReplay').click();
+     assert.deepEqual(await page.evaluate(()=>({time:__sunset.state().time,s:__sunset.save().stats.r,coins:__sunset.save().coins})),before);
+   }
    if(i<2)await page.locator('#again').click();
  }
  await page.locator('#again').click();await page.evaluate(()=>__sunset.flush());await page.reload();

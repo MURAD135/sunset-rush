@@ -7,3 +7,4 @@
 4. Added fleet variants, circuit landmarks, Extreme and Custom presets. Exercised every circuit and vehicle.
 5. Added predictive opponent braking, cockpit and cinematic views, RPM-driven engine voices and mixer controls.
 6. Added solo events and a three-round Coastal Cup with durable progress.
+7. Built and checked the portable desktop review package.
