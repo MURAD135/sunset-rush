@@ -87,6 +87,16 @@ export function buildCoast(group, { radius, width, point, radial }) {
   // Build in a local frame then rotate all bridge geometry together.
   const before=new Map([...batches].map(([m,list])=>[m,list.length]));
   box(20,1.8,520,dark,0,10,0);box(22,.6,520,red,0,8.6,0);
+  for(const end of [-1,1]){
+    // Anchor the landward spans on stepped concrete abutments and rock.
+    for(const span of [206,248]){
+      box(19,12,3,steel,0,3,span*end);
+      box(23,2.8,5.5,rock,0,8.3,span*end);
+    }
+    const shoulder=new THREE.SphereGeometry(1,24,12);
+    shoulder.scale(53,13,74);add(shoulder,rock,0,-4,end*296);
+    box(20,1.1,26,dark,0,9.5,end*272);
+  }
   for(const z of [-150,150]) {
     for(const x of [-12,12]) {box(3.2,74,4.4,red,x,29,z);box(6,5,9,rock,x,-3,z);}
     for(const y of [19,42,63]) box(27,2.8,3.6,red,0,y,z);
@@ -142,6 +152,16 @@ export function buildCoast(group, { radius, width, point, radial }) {
   const sx=sign.getContext('2d');sx.fillStyle='#142a36';sx.fillRect(0,0,1024,128);sx.fillStyle='#ffbe70';sx.font='italic 900 65px sans-serif';sx.textAlign='center';sx.fillText('SUNSET  /  RUSH',512,86);
   const signTex=new THREE.CanvasTexture(sign);signTex.encoding=THREE.sRGBEncoding;
   const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(width+2,1.8),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));signMesh.position.set(start[0],9.5,1.45);signMesh.rotation.y=Math.PI;group.add(signMesh);
+  // Painted grid boxes follow the tangent, leaving the asphalt visible inside.
+  for(let row=0;row<5;row++)for(const side of [-1,1]){
+    const angle=-(8+row*9+(side>0?4:0))/radial(0),q=point(angle,side*width*.22);
+    box(2.9,.012,.13,finishMaterial,q[0],.054,q[1],q[2]);
+    for(const edge of [-1,1]){
+      const x=q[0]+edge*1.4*Math.cos(q[2])-.63*Math.sin(q[2]);
+      const z=q[1]-edge*1.4*Math.sin(q[2])-.63*Math.cos(q[2]);
+      box(.12,.012,1.38,finishMaterial,x,.054,z,q[2]);
+    }
+  }
   // Warm roadside lamps and direction chevrons.
   for(let i=0;i<30;i++) {
     const t=i/30*Math.PI*2,p=point(t,width/2+5);

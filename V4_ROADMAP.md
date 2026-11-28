@@ -29,3 +29,18 @@ Performance on alternate engines is unmeasured. A migration would need owner app
 Phases 0–7 have playable checkpoints. The car and paid-item flows, deterministic driving model, fleet, race calendar, save migration and offline package have regression coverage. Results and capture links are in PROGRESS.md and VISUAL_COMPARISON.md.
 
 The driving surface is planar. Road grades and wheel contact on varying terrain require changes to collision geometry and lap tests. Screen-space reflections, a weather transition system, cosmetic damage, independent wheel force feedback and physical phone validation are outside this checkpoint. Full-frame post-processing needs a measured mobile budget before introducing more render passes.
+
+## تقييم المراحل في 29 نوفمبر 2026
+
+النسب تقدير هندسي لنطاق الطلب الأصلي. المرحلة التي اجتازت اختبارات الإصدار قد تظل بحاجة إلى محتوى أو اختبار ميداني.
+
+| المرحلة | التقدير | ما يمكن تجربته أو التحقق منه | العمل المتبقي |
+|---|---:|---|---|
+| 0 · خط البداية | 100% | حفظ النسخة الأصلية، فحص Git، بناء خط المقارنة وتصويره والتحقق من المحوّل الرسومي | اكتملت معايير هذه المرحلة |
+| 1 · المرآب | 100% | معاينة السيارتين المقفلتين والطلاءات والترقيات بكل الأرصدة، مقارنة وتدوير وتكبير، تجربة منعزلة وشراء صريح. اختُبر الحفظ وإعادة الفتح | اكتملت تغطية المخزون الحالي |
+| 2 · القيادة | 75% | أربعة إطارات، نقل أحمال، انزلاق، تروس ومساعدات وفرملة المحرك. تطابق نموذج القيادة عند خمسة معدلات عرض | تماس رأسي مستقل مع تضاريس متغيرة، الرجوع للخلف ومعايرة بعجلة قيادة |
+| 3 · السيارة والساحل | 85% | GT منحوتة في Blender، زجاج وطلاء وإضاءة HDR، أجهزة قياس متحركة، ساحل وجسر وخط انطلاق مفصل | طريق مرجعي بتضاريس قيادة رأسية وتفاصيل مقصورة خاصة بالموديل |
+| 4 · الأسطول والحلبات | 65% | ثماني سيارات بنسب وتجهيزات مختلفة، إحدى عشرة حلبة قابلة للقيادة، إعدادات جودة قابلة للتغيير | مزيد من الهياكل المستقلة ومواقع مصممة لكل حلبة، وانتقالات الطقس والوقت أثناء اللعب |
+| 5 · المنافسون والصوت والكاميرات | 80% | توقع المنعطفات، صوت المحرك والمنافس الأقرب، خلاط، خمس كاميرات وإعادة عرض لآخر 30 ثانية | توسيع حالات دفاع المنافسين وتقييم المزيج سمعيًا على أجهزة متعددة |
+| 6 · المحتوى والتقدم | 80% | كأس من ثلاث جولات، ضد الساعة، تحدي انجراف، قيادة حرة، سباقات سريعة، تقدم محفوظ ومكافآت يومية | مسيرة متعددة البطولات وضبط الأسعار وفق جلسات لعب بشرية |
+| 7 · الأداء والتسليم | 85% | تشغيل أوفلاين، حزمة Windows وتحقق من سلامتها، اختبارات متصفح، قياسات البطاقة الفعلية ولقطات من اللعبة | اختبار هاتف فعلي وجلسة حرارية ممتدة وتجربة عجلة قيادة |

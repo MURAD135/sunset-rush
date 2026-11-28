@@ -44,6 +44,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    for(const side of [-1,1]){const inlet=mesh(new T.SphereGeometry(1,16,8),carbon,side*.998,.53,-.69);inlet.scale.set(.045,.16,.42);}
  }else if(model===7){line([[-.78,.63,2.20],[-.42,.54,2.34],[0,.51,2.39],[.42,.54,2.34],[.78,.63,2.20]],.014,led);}
  mesh(panelGeometry(panels.shell),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
+ mesh(panelGeometry(panels.intake),carbon);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){
    const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:shade,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,y,z);s.scale.set(size,size,1);body.add(s);return s;
@@ -59,6 +60,11 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    mesh(new T.SphereGeometry(1,14,8),paint,side*1.015,.945,.40).scale.set(.145,.055,.085);
    line(mirror([[.48,.565,2.26],[.74,.593,2.18],[.89,.67,2.00],[.95,.72,1.83]]),.064,lens);
    line(mirror([[.49,.579,2.30],[.73,.617,2.22],[.875,.680,2.035],[.945,.74,1.83]]),.017,led);
+   for(const [x,y,z] of [[.59,.598,2.275],[.72,.623,2.237]]){
+     const projector=mesh(new T.SphereGeometry(1,12,8),alloy,side*x,y+.022,z);
+     projector.scale.set(.041,.027,.031);
+     mesh(new T.CircleGeometry(.019,12),led,side*x,y+.023,z+.027);
+   }
    lamp(side*.78,.625,2.20,0xffe4b7,.22);
    line(mirror([[.05,.714,-2.325],[.54,.739,-2.31],[.84,.758,-2.24],[.96,.792,-2.08]]),.054,lens);
    line(mirror([[.055,.723,-2.365],[.54,.753,-2.344],[.84,.773,-2.27],[.975,.802,-2.095]]),.017,tail);

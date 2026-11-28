@@ -54,6 +54,18 @@ for z,w,top,base in [(-1.67,.65,.856,.81),(-1.59,.70,.90,.82),(-1.18,.77,1.14,.8
         roof.append([(-w*.73,top-.007,z),(-w*.56,top+.021,z),(0,top+.036,z),(w*.56,top+.021,z),(w*.73,top-.007,z)])
 surface('canopy',canopy)
 surface('roof',roof)
+# Raised intake surround: outer painted lip rolls inward to a recessed throat.
+# Four transverse rings close the shell while leaving the central aperture open.
+intake=[]
+for w,h,depth in [(.745,.092,0),(.75,.098,.015),(.68,.068,.022),(.635,.054,-.029)]:
+    ring=[]
+    for i in range(32):
+        a=2*math.pi*i/32
+        x=w*math.copysign(abs(math.cos(a))**.66,math.cos(a))
+        y=.36+h*math.copysign(abs(math.sin(a))**.72,math.sin(a))
+        ring.append((x,y,2.412-.235*(abs(x)/.75)**2+depth))
+    intake.append(ring+[ring[0]])
+surface('intake',intake,subdivision=1)
 out=root/'src/assets/fastback.json'
 out.write_text(json.dumps(parts,separators=(',',':'))+'\n',encoding='utf8')
 review=root/'artifacts/v4'

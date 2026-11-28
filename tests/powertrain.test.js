@@ -21,3 +21,14 @@ test('drive layouts, mass, torque and wet grip change acceleration',()=>{
  const peaks=cars.map((_,i)=>run(60,1,i).peak);
  assert.equal(new Set(peaks).size,8);assert.ok(run(60,.6).peak<peaks[0]);
 });
+
+test('a closed throttle transmits engine braking through the driven axle',()=>{
+ const spec=cars[0];
+ function coast(torque){
+   const state=createDynamics();state.gear=3;
+   let speed=28;for(const wheel of state.wheels)wheel.omega=speed/.335;
+   for(let i=0;i<120;i++)speed=advanceDynamics(state,{...spec,torque},speed,{...inputs,gas:0,manual:true},1/60);
+   return speed;
+ }
+ assert.ok(coast(spec.torque)<coast(0)-.05);
+});

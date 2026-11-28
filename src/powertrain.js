@@ -37,6 +37,11 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
     let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine);
     if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;
+    // Closed throttle back-drives the motor through the engaged gear.
+    if(!state.shiftTime && wheelSpeed>3){
+      const dragTorque=spec.torque*(ev?.115:.036)*(state.rpm/spec.redline);
+      driveTorque-=dragTorque*ratio*(isFront?split:1-split)*.5*(1-input.gas);
+    }
     driveTorque+=input.boost*spec.mass*2.4*radius;
     let totalFx=0;
     // Integrate wheel inertia faster than the chassis to resolve low-speed slip.
