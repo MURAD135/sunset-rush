@@ -1,0 +1,65 @@
+const g=9.81, radius=.335, ratios=[3.45,2.18,1.58,1.22,1,.81], finalDrive=3.62;
+const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+export function createDynamics(){
+  return {gear:1,rpm:900,ax:0,ay:0,lateral:0,yawRate:0,shiftTime:0,slipAngle:0,
+    wheels:Array.from({length:4},()=>({omega:0,slip:0,load:0,fx:0,fy:0,travel:0,travelRate:0}))};
+}
+export function changeGear(state,delta){if(!state.shiftTime){state.gear=limit(state.gear+delta,1,6);state.shiftTime=.17;}}
+export function engineTorque(spec,rpm){
+  const n=limit(rpm/spec.redline,0,1);
+  if(spec.drive==='AWD'&&spec.redline>10000)return spec.torque*Math.min(1,.37/Math.max(.01,n));
+  return spec.torque*(.62+.40*Math.sin(Math.PI*n*.96)-.12*n*n);
+}
+// Four contact patches on a planar chassis. Each uses a friction circle. Body
+// load transfer and travel are approximations on a flat road, in SI units.
+export function advanceDynamics(state,spec,speed,input,dt){
+  const {wheels}=state,ev=spec.redline>10000,split=spec.drive==='AWD'?.5:spec.drive==='FWD'?1:0;
+  const wheelSpeed=(wheels[0].omega+wheels[1].omega)*.5*split+(wheels[2].omega+wheels[3].omega)*.5*(1-split);
+  let ratio=ev?8.4:ratios[state.gear-1]*finalDrive;
+  state.rpm=limit(wheelSpeed*ratio*30/Math.PI,ev?0:900,spec.redline);
+  state.shiftTime=Math.max(0,state.shiftTime-dt);
+  if(!ev&&!input.manual&&!state.shiftTime){
+    if(state.rpm>spec.redline*.9&&state.gear<6)changeGear(state,1);
+    else if(state.rpm<spec.redline*.35&&state.gear>1)changeGear(state,-1);
+    ratio=ratios[state.gear-1]*finalDrive;
+  }
+  const steer=input.steer*.48/(1+speed*.042);
+  const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
+  const frontLoad=limit(spec.mass*(g*spec.frontWeight-state.ax*.49/spec.wheelbase),spec.mass*g*.2,spec.mass*g*.8);
+  let sumX=0,sumY=0,moment=0;
+  for(let i=0;i<4;i++){
+    const w=wheels[i],isFront=i<2,side=i%2===0?-1:1,arm=isFront?front:-rear;
+    const load=Math.max(200,(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*.49/3.2);
+    const angle=isFront?steer:0;
+    const slipAngle=angle-Math.atan2(state.lateral+arm*state.yawRate,Math.max(2.5,speed));
+    const cap=load*input.grip*(isFront||!input.handbrake?1:.52);
+    const lateral=cap*Math.tanh(slipAngle*7.5)*Math.min(1,speed/3);
+    const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
+    let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine);
+    if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;
+    driveTorque+=input.boost*spec.mass*2.4*radius;
+    let totalFx=0;
+    // Integrate wheel inertia faster than the chassis to resolve low-speed slip.
+    for(let n=0;n<8;n++){
+      w.slip=(w.omega*radius-speed)/Math.max(2,speed);
+      const brakeTorque=(isFront?.65:.35)*input.brake*spec.mass*g*radius*.68+(!isFront&&input.handbrake?1600:0);
+      const abs=input.assisted&&w.slip<-.13?.28:1,tc=input.assisted?1/(1+Math.max(0,w.slip-.12)*5):1;
+      const fx=longitudinal*Math.tanh(w.slip*9);
+      w.omega=Math.max(0,w.omega+(driveTorque*tc-brakeTorque*abs-fx*radius)/1.85*dt/8);
+      totalFx+=fx/8;
+    }
+    w.load=load;w.fx=totalFx;w.fy=lateral;
+    const travel=limit((load-spec.mass*g*(isFront?spec.frontWeight:1-spec.frontWeight)/2)/31000,-.085,.085);
+    w.travelRate+=((travel-w.travel)*125-w.travelRate*17)*dt;w.travel+=w.travelRate*dt;
+    sumX+=w.fx*Math.cos(angle)-lateral*Math.sin(angle);
+    const fy=lateral*Math.cos(angle)+w.fx*Math.sin(angle);sumY+=fy;moment+=arm*fy;
+  }
+  const drag=.40*speed*speed+spec.mass*g*.014*Math.min(1,speed);
+  state.ax=(sumX-drag)/spec.mass;state.ay=sumY/spec.mass;
+  state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
+  if(input.assisted)state.yawRate*=Math.exp(-.9*dt);
+  state.lateral+=(state.ay-speed*state.yawRate)*dt;
+  if(speed<2){state.lateral*=.8;state.yawRate*=.8;}
+  state.slipAngle=Math.atan2(state.lateral,Math.max(1,speed));
+  return Math.max(0,speed+state.ax*dt);
+}

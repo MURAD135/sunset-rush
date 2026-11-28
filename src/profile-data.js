@@ -8,7 +8,7 @@ export function normalizeSession(v){
 export function normalizeResults(rows){
   if(!Array.isArray(rows)||rows.length>20)throw Error('Invalid race history');
   const seen=new Set();return rows.map(r=>{
-    if(!r||typeof r.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(r.id)||seen.has(r.id)||!Number.isSafeInteger(r.at)||r.at<0||!Number.isInteger(r.track)||r.track<0||r.track>10||!Number.isInteger(r.car)||r.car<0||r.car>7||!['classic','sport'].includes(r.mode)||!Array.isArray(r.laps)||![2,3,5].includes(r.laps.length)||r.laps.some(t=>!Number.isFinite(t)||t<=0||t>86400)||!Number.isFinite(r.time)||r.time<=0||r.time>86400||!Number.isInteger(r.place)||r.place<1||r.place>5||!Number.isFinite(r.score)||r.score<0||r.score>1e12)throw Error('Invalid race result');
+    if(!r||typeof r.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(r.id)||seen.has(r.id)||!Number.isSafeInteger(r.at)||r.at<0||!Number.isInteger(r.track)||r.track<0||r.track>10||!Number.isInteger(r.car)||r.car<0||r.car>7||!['classic','sport','simcade'].includes(r.mode)||!Array.isArray(r.laps)||![2,3,5].includes(r.laps.length)||r.laps.some(t=>!Number.isFinite(t)||t<=0||t>86400)||!Number.isFinite(r.time)||r.time<=0||r.time>86400||!Number.isInteger(r.place)||r.place<1||r.place>5||!Number.isFinite(r.score)||r.score<0||r.score>1e12)throw Error('Invalid race result');
     seen.add(r.id);return{id:r.id,at:r.at,track:r.track,car:r.car,mode:r.mode,laps:r.laps,time:r.time,place:r.place,score:r.score};
   });
 }
