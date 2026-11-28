@@ -6,11 +6,11 @@ try{
  const watch=p=>p.on('pageerror',e=>errors.push(e.message));watch(page);
  await page.addInitScript(()=>{if(!localStorage.getItem('fixture')){localStorage.setItem('fixture','1');localStorage.setItem('sunset-up','{"u":[0,0,0],"c":3000}');localStorage.setItem('sunset-st',JSON.stringify({a:[0,2],r:7,bt:{0:85,10:70}}));localStorage.setItem('sunset-day',new Date().toDateString());}});
  const ready=()=>page.waitForFunction(()=>window.__sunset&&__sunset.save().status==='saved');
- await page.goto(base+'/?test=1');await ready();await page.locator('#mGar').click();await page.locator('#cs button').nth(6).click();await page.locator('#sw2 button').first().click();
+ await page.goto(base+'/?test=1');await ready();await page.locator('#mGar').click();await page.locator('#cs button').nth(6).click();await page.locator('#buyItem').click();await page.locator('#sw2 button').first().click();await page.locator('#buyItem').click();
  await page.locator('#tb button').nth(1).click();await page.locator('#fn button').nth(2).click();await page.locator('#wg button').nth(2).click();await page.locator('#sp button').nth(1).click();await page.locator('#rm button').nth(2).click();await page.locator('#gl button').nth(3).click();
  await page.locator('#tb button').nth(2).click();assert.equal(await page.locator('#tk button').count(),11);await page.locator('#tk button').nth(3).click();await page.locator('#lp button').nth(2).click();await page.locator('#df button').nth(2).click();
  await page.locator('#tb button').nth(3).click();await page.locator('#tz button').nth(1).click();await page.locator('#wx button').nth(2).click();await page.locator('#sf button').nth(1).click();
- await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();
+ await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();await page.locator('#buyItem').click();
  await page.locator('#gm').click();await page.locator('#mSet').click();await page.locator('#tgGh').click();await page.locator('#ql button').nth(1).click();await page.locator('#lg button').nth(2).click();
  await page.waitForFunction(()=>__sunset.save().status==='saved');
  const expected=await page.evaluate(()=>({save:__sunset.save(),profile:__sunset.profile()}));assert.equal(expected.save.coins,1750);assert.deepEqual(expected.save.stats.cu,[6]);assert.deepEqual(expected.save.stats.o,[0]);assert.equal(expected.profile.session.car,6);assert.equal(expected.profile.session.track,3);

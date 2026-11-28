@@ -23,3 +23,19 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 /* Optional diagnostics; no GPU memory estimate is fabricated. */
 #fp{white-space:pre;direction:ltr;line-height:1.45;background:#081d29df;padding:9px 12px;border-radius:8px;max-width:calc(100vw - 16px);font-size:10px}
 #ql{flex-wrap:wrap}#ql button{min-width:60px}
+
+/* Showroom keeps an uninterrupted orbit surface beside the inventory. */
+#gTop .p,#gBot .p{background:#112329f2;color:#f5f2e8;border:1px solid #8ca69f55;border-radius:14px;box-shadow:0 12px 48px #07121944}
+#gTop .chip{background:#293e41;color:#ffe0a2}#gBot .p{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#gBot .seg button,#gTop .mini button{color:#f3f3e7;background:#273b40;border:1px solid #53707580}
+#gBot .seg button.on,#gTop .mini button.on{background:#ffd590;color:#1b2326}
+#specName{font:650 clamp(22px,2.2vw,36px)/1.15 system-ui;margin:0 0 5px;letter-spacing:-.035em}
+#specValues{font:500 12px/1.6 system-ui;color:#b5cac7;text-align:start}.spec-header{padding:2px 0 18px}
+.shop-details,.shop-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.shop-details{padding:12px 0;border-top:1px solid #71878355;font-size:13px}.shop-details select{background:#203337;color:#fff;border:1px solid #607778;padding:4px;border-radius:4px}
+#quote{font-size:14px;font-weight:650;color:#ffe0a2;margin:4px 0 10px}
+.shop-actions button{flex:1;color:#effaf6;background:#27464a;border:1px solid #718783;font-weight:650;border-radius:8px;padding:8px 12px}#buyItem{background:#ffe2a7;color:#151f23}
+#gBot button:disabled{opacity:.48;cursor:default}#raceReason{display:block;margin-top:9px;color:#f0d4b6}
+#start{margin-top:10px}#gBot .st{display:none}
+@media(min-width:960px){#gTop{left:20px;right:auto;top:16px;transform:none;width:310px}#gBot{left:auto;right:24px;top:50%;bottom:auto;transform:translateY(-50%);width:min(36vw,420px)}#gBot .p{padding:23px;max-height:83vh}#gBot .seg{justify-content:flex-start}#gBot .sw{justify-content:flex-start}}
+@media(max-width:959px){#gBot{width:calc(100% - 20px);padding:6px 0}#gBot .p{max-height:43vh;padding:12px}#gTop{width:calc(100% - 20px);padding:6px 0}#gTop .s,#gTop .mini{display:none}.spec-header{padding-bottom:7px}#gBot .sw button{height:28px;width:28px}#gBot .sw{gap:6px}}

@@ -25,7 +25,9 @@ export class ArcadePhysics {
     this.player.velocity.set(Math.sin(player.mv)*player.v,0,Math.cos(player.mv)*player.v);
     this.player.aabbNeedsUpdate=true;
     this.rivals.forEach((body,i)=>{
-      const a=rivals[i];body.position.set(a.x,.65,a.z);body.quaternion.setFromAxisAngle(Vec3.UNIT_Y,a.heading);
+      const a=rivals[i];body.collisionResponse=!!a;
+      if(!a){body.position.set(-10000-i*5,0,-10000);body.velocity.setZero();body.aabbNeedsUpdate=true;return;}
+      body.position.set(a.x,.65,a.z);body.quaternion.setFromAxisAngle(Vec3.UNIT_Y,a.heading);
       body.velocity.set(Math.sin(a.heading)*a.speed,0,Math.cos(a.heading)*a.speed);body.aabbNeedsUpdate=true;
     });
     this.world.step(dt);

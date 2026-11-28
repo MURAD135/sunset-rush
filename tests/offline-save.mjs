@@ -13,7 +13,7 @@ try{
  const durable=()=>page.evaluate(()=>['sunset-profile-a','sunset-profile-b'].map(k=>localStorage.getItem(k)).filter(Boolean).sort((a,b)=>JSON.parse(b).revision-JSON.parse(a).revision)[0]);
  await page.goto(base);await ready();await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await ready();assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));assert.equal(await page.evaluate(()=>typeof window.__sunset),'undefined');
  await context.setOffline(true);await page.reload();await ready();
- await page.locator('#mGar').click();await page.locator('#cs button').nth(6).click();await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();
+ await page.locator('#mGar').click();await page.locator('#cs button').nth(6).click();await page.locator('#buyItem').click();await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();await page.locator('#buyItem').click();
  await page.locator('#tb button').nth(2).click();await page.locator('#tk button').nth(8).click();await page.locator('#gm').click();await page.locator('#mSet').click();await page.locator('#guestCreate').click();await page.locator('#driveMode button').nth(1).click();await page.locator('#ql button').nth(1).click();
  await page.waitForFunction(()=>{const d=['sunset-profile-a','sunset-profile-b'].map(k=>localStorage.getItem(k)).filter(Boolean).map(JSON.parse).sort((a,b)=>b.revision-a.revision)[0]?.data;return d&&JSON.parse(d['sunset-up']).c===250&&JSON.parse(d['sunset-session']).track===8&&JSON.parse(d['sunset-preferences']).sport;});
  const expected=decodeSave(await durable()).data,guest=await page.evaluate(()=>localStorage.getItem('sunset-local-guest'));

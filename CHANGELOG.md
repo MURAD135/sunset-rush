@@ -26,3 +26,6 @@ Following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic
 ## Existing baseline · النسخة الأساسية
 
 The original game UI says **1.0** and includes 8 cars, 10 tracks, drifting/nitro, weather, AI rivals, customization, achievements and daily challenges. This is a description of the existing game, not a separately published GitHub release.
+
+## 4.0 development
+Garage inspections, comparisons, explicit purchases and isolated solo test drives.
