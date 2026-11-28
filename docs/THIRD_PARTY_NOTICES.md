@@ -54,3 +54,5 @@ THE SOFTWARE.
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+
+V4 includes Qwantani Dusk 2 (Pure Sky) by Greg Zaal and Jarod Guest / Poly Haven under CC0. https://polyhaven.com/a/qwantani_dusk_2_puresky and https://creativecommons.org/publicdomain/zero/1.0/

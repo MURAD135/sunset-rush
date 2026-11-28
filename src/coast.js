@@ -9,7 +9,7 @@ export function buildCoast(group, { radius, width, point, radial }) {
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const batches = new Map(),life=createCoastLife();group.userData.coast=life;
   const mat = (color, {roughness=.8,metalness=0,...options} = {}) => metalness>0 ? new THREE.MeshStandardMaterial({color,roughness,metalness,...options}) : new THREE.MeshLambertMaterial({color,...options});
-  const sand = mat('#efd1a6'), green = mat('#81ab72'), rock = mat('#c4a080');
+  const sand = mat('#bba58e'), green = mat('#6d774d'), rock = mat('#786859');
   const red = mat('#df593b', { roughness: .45, metalness: .22 });
   const steel = mat('#654b55'), dark = mat('#253c4d'), cream = mat('#fff0c8');
   const trunk = mat('#9b7150'), leaf = mat('#267b60', { side: THREE.DoubleSide });
@@ -31,11 +31,19 @@ export function buildCoast(group, { radius, width, point, radial }) {
   }
   // A continuous island follows the actual circuit, so scenery never cuts across the driving surface.
   function island(extra,y,material) {
-    const positions=[0,y,0], indices=[];
-    for(let i=0;i<=256;i++) { const t=i/256*Math.PI*2, r=radial(t)+width/2+extra; positions.push(Math.cos(t)*r,y,Math.sin(t)*r); if(i<256)indices.push(0,i+2,i+1); }
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();add(g,material);
+    const N=240,positions=[],indices=[],colors=[],tone=new THREE.Color();
+    for(let band=0;band<=7;band++)for(let i=0;i<=N;i++){
+      const t=i/N*Math.PI*2,u=band/7,wave=Math.sin(t*9+.8)*.55+Math.sin(t*21)*.26+Math.sin(t*37)*.19;
+      const r=(radial(t)+width/2+extra+wave*extra*.28)*u;
+      const elevation=u>.85?wave*.15:0;
+      positions.push(Math.cos(t)*r,y+elevation,Math.sin(t)*r);
+      tone.setScalar(.76+.16*wave+.08*Math.sin(t*31+u*8));colors.push(tone.r,tone.g,tone.b);
+      if(band&&i){const n=band*(N+1)+i;indices.push(n-1,n,n-N-1,n-1,n-N-1,n-N-2);}
+    }
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+    const m=material.clone();m.vertexColors=true;m.side=THREE.DoubleSide;add(g,m);
   }
-  island(29,-.7,sand); island(16,-.1,green);
+  island(31,-.65,sand);island(15,-.26,green);
   const waterMaterial=createWater(life);
   const water=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMaterial);water.rotation.x=-Math.PI/2;water.position.y=-1.1;water.renderOrder=2;group.add(water);
   group.userData.water=waterMaterial;
@@ -49,14 +57,20 @@ export function buildCoast(group, { radius, width, point, radial }) {
     const leanX=Math.cos(angle)*h*.12, leanZ=Math.sin(angle)*h*.12;
     beam([x,0,z],[x+leanX,h,z+leanZ],.22,trunk,7);
     const crown=[x+leanX,h,z+leanZ];
-    for(let j=0;j<7;j++) {
-      const a=angle+j*Math.PI*2/7, len=3.3+random()*1.6, positions=[], indices=[];
-      for(let k=0;k<=6;k++) {
-        const u=k/6, stretch=u*len, yy=Math.sin(u*Math.PI)*1.1-u*u*1.7, half=Math.sin(Math.PI*u)*.53;
-        for(const side of [-1,1]) positions.push(crown[0]+Math.cos(a)*stretch+Math.sin(a)*half*side,crown[1]+yy,crown[2]+Math.sin(a)*stretch-Math.cos(a)*half*side);
-        if(k<6) {const n=k*2; indices.push(n,n+1,n+2,n+1,n+3,n+2);}
+    for(let j=0;j<10;j++){
+      const a=angle+j*2.40,len=3.4+random()*1.9,positions=[],weights=[],indices=[];
+      const at=(u,side,drop)=>[crown[0]+Math.cos(a)*u*len+Math.sin(a)*side,crown[1]+Math.sin(u*Math.PI)*1.15-u*u*1.6+drop,crown[2]+Math.sin(a)*u*len-Math.cos(a)*side];
+      const vertex=(p,w)=>{positions.push(...p);weights.push(w);return weights.length-1;};
+      for(let k=0;k<16;k++){
+        const u=k/17,v=(k+1)/17,half=.07+.78*Math.sin(Math.PI*(u+.04))**.65;
+        for(const sign of [-1,1]){
+          const n=vertex(at(u,0,0),u*u);vertex(at(v,.025*sign,0),v*v);
+          vertex(at(Math.min(1,u+.13),sign*half,-half*.54),u*u+.08);
+          vertex(at(Math.min(1,u+.10),sign*half*.8,-half*.36),u*u+.08);
+          indices.push(n,n+1,n+2,n,n+2,n+3);
+        }
       }
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const weights=[];for(let k=0;k<=6;k++)weights.push((k/6)**2,(k/6)**2);g.setAttribute('windWeight',new THREE.Float32BufferAttribute(weights,1));add(g,j%2?leaf:leafLight);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('windWeight',new THREE.Float32BufferAttribute(weights,1));g.setIndex(indices);g.computeVertexNormals();add(g,j%3?leaf:leafLight);
     }
   }
   for(let i=0;i<66;i++) {
@@ -104,10 +118,20 @@ export function buildCoast(group, { radius, width, point, radial }) {
   const boatPositions=[];
   for(let i=0;i<7;i++)boatPositions.push({x:300+random()*250,z:-240+random()*520});
   addBoats(group,boatPositions,life);addBirds(group,life);
-  const distant=mat('#8c9995');
-  for(let i=0;i<14;i++) {
-    const g=new THREE.SphereGeometry(1,10,6);g.scale(100+random()*80,25+random()*55,100);
-    add(g,distant,-650+i*100,-12,850+random()*80);
+  // Layered, eroded headlands anchor both ends of the bridge in the bay.
+  const cliffs=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  for(const [cx,cz,rx,rz,height] of [[135,710,240,100,94],[70,235,54,43,28],[-340,360,200,75,62],[-390,740,430,135,125],[560,-330,185,83,61]]){
+    const pos=[],rgb=[],idx=[],N=64,B=15;
+    for(let b=0;b<=B;b++)for(let i=0;i<=N;i++){
+      const u=b/B,t=i/N*Math.PI*2,w=1+.085*Math.cos(t*5)+.032*Math.sin(t*13);
+      const x=Math.cos(t)*u*w,z=Math.sin(t)*u*w;
+      const ridge=(1-u*u)*(.72+.12*Math.sin(x*12+z*4)+.11*Math.sin(z*9-x*6))+.032*Math.sin(x*47+z*17)*Math.sin(u*Math.PI);
+      const h=height*ridge;
+      pos.push(x*rx,h-2.2,z*rz);
+      const c=new THREE.Color().setHSL(.065+.028*(1-u),.16+.18*u,.20+.15*u+.06*Math.sin(t*11+u*28));rgb.push(c.r,c.g,c.b);
+      if(b&&i){const n=b*(N+1)+i;idx.push(n,n-1,n-N-1,n-N-1,n-1,n-N-2);}
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.setIndex(idx);geo.computeVertexNormals();add(geo,cliffs,cx,0,cz);
   }
   // Start/finish gantry and checkered line aligned with the actual circuit tangent.
   const start=point(0), finishMaterial=new THREE.MeshBasicMaterial({color:'#f5ecdb'});
@@ -146,6 +170,6 @@ export function buildCoast(group, { radius, width, point, radial }) {
   }
   const foamGeometry=new THREE.BufferGeometry();foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(foamPositions,3));foamGeometry.setIndex(foamIndices);foamGeometry.computeVertexNormals();
   const foam=new THREE.Mesh(foamGeometry,new THREE.MeshBasicMaterial({color:'#d2eadb',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));group.add(foam);
-  for(const [material, geometries] of batches) spatialBatch(group,material,geometries,{castShadow:![sand,green,distant,building].includes(material)});
+  for(const [material, geometries] of batches) spatialBatch(group,material,geometries,{castShadow:![sand,green,cliffs,building].includes(material)});
   return { water:waterMaterial };
 }
