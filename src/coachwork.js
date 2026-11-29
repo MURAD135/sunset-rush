@@ -1,3 +1,4 @@
+import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
 import {batchCar,correctColors} from './resources.js';
@@ -43,7 +44,8 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  }else if(model===1||model===3){
    for(const side of [-1,1]){const inlet=mesh(new T.SphereGeometry(1,16,8),carbon,side*.998,.53,-.69);inlet.scale.set(.045,.16,.42);}
  }else if(model===7){line([[-.78,.63,2.20],[-.42,.54,2.34],[0,.51,2.39],[.42,.54,2.34],[.78,.63,2.20]],.014,led);}
- mesh(panelGeometry(panels.shell),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
+ const hull=[panels.shell,fleet.hyper,fleet.rally,fleet.berlinetta,fleet.tourer,fleet.sportback,fleet.muscle,fleet.electric][model];
+ mesh(panelGeometry(hull),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
  mesh(panelGeometry(panels.intake),carbon);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){

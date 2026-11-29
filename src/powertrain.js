@@ -18,18 +18,21 @@ export function advanceDynamics(state,spec,speed,input,dt){
   let ratio=ev?8.4:ratios[state.gear-1]*finalDrive;
   state.rpm=limit(wheelSpeed*ratio*30/Math.PI,ev?0:900,spec.redline);
   state.shiftTime=Math.max(0,state.shiftTime-dt);
-  if(!ev&&!input.manual&&!state.shiftTime){
+  if(!input.reverse&&!ev&&!input.manual&&!state.shiftTime){
     if(state.rpm>spec.redline*.9&&state.gear<6)changeGear(state,1);
     else if(state.rpm<spec.redline*.35&&state.gear>1)changeGear(state,-1);
     ratio=ratios[state.gear-1]*finalDrive;
   }
+  if(input.reverse)ratio=ev?8.4:3.16*finalDrive;
   const steer=input.steer*.48/(1+speed*.042);
   const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
   const frontLoad=limit(spec.mass*(g*spec.frontWeight-state.ax*.49/spec.wheelbase),spec.mass*g*.2,spec.mass*g*.8);
   let sumX=0,sumY=0,moment=0;
   for(let i=0;i<4;i++){
     const w=wheels[i],isFront=i<2,side=i%2===0?-1:1,arm=isFront?front:-rear;
-    const load=Math.max(200,(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*.49/3.2);
+    const staticWeight=spec.mass*g*(isFront?spec.frontWeight:1-spec.frontWeight)*.5;
+    const normal=w.normal??staticWeight;
+    const load=normal<=0?0:Math.max(0,normal-staticWeight+(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*.49/3.2);
     const angle=isFront?steer:0;
     const slipAngle=angle-Math.atan2(state.lateral+arm*state.yawRate,Math.max(2.5,speed));
     const cap=load*input.grip*(isFront||!input.handbrake?1:.52);
@@ -60,7 +63,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const fy=lateral*Math.cos(angle)+w.fx*Math.sin(angle);sumY+=fy;moment+=arm*fy;
   }
   const drag=.40*speed*speed+spec.mass*g*.014*Math.min(1,speed);
-  state.ax=(sumX-drag)/spec.mass;state.ay=sumY/spec.mass;
+  state.ax=(sumX-drag)/spec.mass-g*(state.suspension?.grade||0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
   state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
   if(input.assisted)state.yawRate*=Math.exp(-.9*dt);
   state.lateral+=(state.ay-speed*state.yawRate)*dt;

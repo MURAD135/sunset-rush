@@ -72,3 +72,38 @@ review=root/'artifacts/v4'
 review.mkdir(parents=True,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(review/'fastback.glb'),export_format='GLB',export_apply=True)
 print(out, sum(len(p['i'])//3 for p in parts.values()),'triangles')
+
+# Individual body stations. Width and deck height at tail, haunch, sill,
+# front axle, bonnet and nose. Wheel centres stay compatible with the chassis.
+stations = [-2.34,-1.65,-.55,.45,1.40,2.03,2.38]
+bodies = {
+    'hyper':      ([.76,1.12,.89,.94,1.07,.92,.65],[.83,.94,.76,.77,.68,.51,.43]),
+    'rally':      ([.91,1.09,.99,1.00,1.08,1.00,.84],[.86,.96,.88,.87,.86,.73,.64]),
+    'berlinetta': ([.72,1.13,.94,.91,1.02,.93,.69],[.78,1.00,.77,.75,.69,.53,.45]),
+    'tourer':     ([.77,1.04,.99,.97,1.03,.96,.74],[.78,.91,.81,.81,.82,.71,.55]),
+    'sportback':  ([.87,1.04,1.00,.99,1.01,.94,.78],[.92,.99,.87,.86,.80,.69,.55]),
+    'muscle':     ([.92,1.13,1.01,1.00,1.08,1.01,.89],[.84,.98,.84,.86,.87,.78,.63]),
+    'electric':   ([.73,1.04,.98,.99,1.01,.88,.64],[.85,.94,.82,.80,.69,.57,.48]),
+}
+def interpolate(z, values):
+    for j in range(1,len(stations)):
+        if z<=stations[j]:
+            t=max(0,(z-stations[j-1])/(stations[j]-stations[j-1]))
+            return values[j-1]*(1-t)+values[j]*t
+    return values[-1]
+fleet={}
+for name,(widths,decks) in bodies.items():
+    rows=[]
+    for ring in hull:
+        z=ring[0][2]
+        width=interpolate(z,widths)
+        top=interpolate(z,decks)
+        arch=max(0,1-(min(abs(z-1.4),abs(z+1.4))/.55)**2)**.5
+        bottom=.26+.65*arch
+        belt=max(top+.045,bottom+.06)
+        shoulder=.82 if name in ('muscle','rally','sportback') else .67
+        half=[(0,top),(.36*width,top+.018),(shoulder*width,top+.04),(.92*width,belt),(width,belt-.025),(width,(belt+bottom)*.5),(.99*width,bottom),(.8*width,bottom-.03),(.70*width,.25)]
+        rows.append([(x,y,z) for x,y in half+[(-x,y) for x,y in reversed(half[1:])]])
+    surface(name,rows,True,1)
+    fleet[name]=parts.pop(name)
+(root/'src/assets/fleet.json').write_text(json.dumps(fleet,separators=(',',':'))+'\n',encoding='utf8')

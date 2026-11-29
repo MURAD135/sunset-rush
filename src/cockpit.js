@@ -10,6 +10,9 @@ export function makeCockpit(){
  for(const side of [-1,1]){
    const post=add(new T.CylinderGeometry(.028,.047,.95,9),trim,side*.54,.08,-.60);post.rotation.z=-side*.32;
  }
+ const accent=new T.MeshStandardMaterial({color:0xb78d64,roughness:.48,metalness:.55});
+ const rail=add(new T.BoxGeometry(1.36,.008,.025),accent,.18,-.245,-.54);
+ for(let i=0;i<6;i++)add(new T.BoxGeometry(.102,.003,.009),rim,.29,-.19-i*.009,-.565);
  const needles=[];
  for(const x of [-.076,.028]){
    add(new T.CircleGeometry(.049,24),new T.MeshBasicMaterial({color:0x142127}),x,-.157,-.67);
@@ -21,6 +24,11 @@ export function makeCockpit(){
  group.userData.update=(steer,speedRatio,rpmRatio)=>{
    wheel.rotation.z=-steer*.8;
    [speedRatio,rpmRatio].forEach((ratio,i)=>needles[i].rotation.z=2.27-4.54*Math.max(0,Math.min(ratio,1)));
+ };
+ group.userData.select=model=>{
+   const colors=[0xbf8d59,0xf1bb36,0xcf4343,0x9b3d30,0x986943,0x7998ab,0xb67544,0x5ccdd6];
+   accent.color.setHex(colors[model]);dash.scale.y=[.32,.27,.36,.26,.34,.35,.37,.29][model];
+   rail.rotation.z=[0,-.05,.01,-.04,.025,0,.035,-.02][model];
  };
  group.userData.wheel=wheel;group.visible=false;return group;
 }

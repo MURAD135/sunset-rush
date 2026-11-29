@@ -22,6 +22,10 @@ export function createWater(life){
         vec2 uv=world.xz*.019;
         vec2 a=texture2D(ripple,uv+vec2(time*.009,-time*.006)).rg-.5;
         vec2 b=vec2(0.);if(detail>.5)b=texture2D(ripple,uv*.61+vec2(-time*.005,time*.008)).rg-.5;
+        if(detail>1.5){
+          vec2 chop=texture2D(ripple,uv*3.7+vec2(time*.018,time*.013)).rg-.5;
+          b+=chop*.55+vec2(sin(uv.y*11.+time*.7),cos(uv.x*8.-time*.55))*.22;
+        }
         vec3 normal=normalize(vec3((a.x+b.x*.55)*.24,1.,(a.y+b.y*.55)*.24));
         vec3 view=normalize(cameraPosition-world);float fresnel=pow(1.-max(dot(normal,view),0.),3.);
         float distanceFog=smoothstep(250.,1400.,length(world.xz-cameraPosition.xz));
@@ -30,6 +34,11 @@ export function createWater(life){
         vec3 sunDirection=normalize(vec3(330.,80.,600.));
         float glint=pow(max(dot(reflect(-view,normal),sunDirection),0.),64.);
         sea+=vec3(1.8,.93,.34)*glint;
+        if(detail>1.5){
+          float crest=smoothstep(.32,.55,a.x+b.y*.6);
+          sea=mix(sea,vec3(.68,.82,.77),crest*.32);
+          sea+=vec3(.15,.19,.22)*pow(fresnel,2.);
+        }
         sea=mix(sea,vec3(.66,.42,.25),distanceFog*.7);
         gl_FragColor=vec4(sea,1.);
         #include <tonemapping_fragment>

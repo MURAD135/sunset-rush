@@ -6,8 +6,9 @@ export const QUALITY = [
   {name:'Ultra',dpr:2,shadow:1536,shadowHz:60,particles:150,lines:36,rain:900,lod:95},
   {name:'Extreme',dpr:2.25,shadow:3072,shadowHz:120,particles:150,lines:36,rain:900,lod:180},
   {name:'Custom',dpr:1.5,shadow:1024,shadowHz:45,particles:120,lines:28,rain:650,lod:85},
+  {name:'Cinematic',dpr:2.5,shadow:4096,shadowHz:60,particles:150,lines:36,rain:900,lod:300},
 ];
-export const QUALITY_MENU=[null,2,1,0,3,4,5];
+export const QUALITY_MENU=[null,2,1,0,3,4,5,6];
 
 export class FrameMetrics {
   constructor(capacity=300){this.values=new Float64Array(capacity);this.reset();}

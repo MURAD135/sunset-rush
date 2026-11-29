@@ -8,28 +8,28 @@ output = root / "artifacts" / "review"
 html = output / "Sunset-Rush.html"
 if not html.is_file():
     raise SystemExit("Build the app and run node scripts/package-local.mjs first")
-portable = output / "Sunset-Rush-4.html"
+portable = output / "Sunset-Rush-4.1.html"
 portable.write_bytes(html.read_bytes())
-launcher = '@echo off\r\nstart "" "%~dp0Sunset-Rush-4.html"\r\n'
-(output / "Play Sunset Rush.cmd").write_bytes(launcher.encode("ascii"))
-help_text = """Sunset Rush 4.0 — local review
+launcher = '@echo off\r\nstart "" "%~dp0Sunset-Rush-4.1.html"\r\n'
+(output / "Play Sunset Rush 4.1.cmd").write_bytes(launcher.encode("ascii"))
+help_text = """Sunset Rush 4.1 — local review
 
-فك ضغط الملف كاملًا، ثم افتح Sunset-Rush-4.html أو شغّل Play Sunset Rush.cmd.
+فك ضغط الملف كاملًا، ثم افتح Sunset-Rush-4.1.html أو شغّل Play Sunset Rush 4.1.cmd.
 من الإعدادات يمكنك تصدير حفظ نسختك السابقة واستيراده هنا.
 من المرآب اختر أي سيارة واضغط «تجربة قيادة». الشراء له زر مستقل.
 اختر Simcade من الإعدادات، أو جرّبه تلقائيًا في تجارب القيادة.
 من روزنامة السباقات اختر الكأس أو تحدي الانجراف أو ضد الساعة أو القيادة الحرة.
 
-Extract the archive and open Sunset-Rush-4.html in a WebGL-capable browser.
+Extract the archive and open Sunset-Rush-4.1.html in a WebGL-capable browser.
 The browser saves locally. Export a backup in the old game and import it here
 to move between file locations or browser profiles. W/A/S/D or arrows drive.
 Space applies the handbrake, Shift boosts, C changes view, Esc pauses, and R
 recovers. With the manual gearbox, [ and ] shift. The + and − buttons work on touch.
 """
-archive = output / "Sunset-Rush-4-Windows.zip"
+archive = output / "Sunset-Rush-4.1-Windows.zip"
 with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as z:
     z.write(portable, portable.name)
-    z.write(output / "Play Sunset Rush.cmd", "Play Sunset Rush.cmd")
+    z.write(output / "Play Sunset Rush 4.1.cmd", "Play Sunset Rush 4.1.cmd")
     z.writestr("PLAY.txt", help_text.encode("utf-8-sig"))
     z.write(root / "LICENSE", "LICENSE.txt")
     z.write(root / "dist" / "THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt")

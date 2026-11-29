@@ -4,7 +4,7 @@ import { createCoastLife, createWater, addPalmWind, addBoats, addBirds, addBridg
 
 // All meshes and textures in this file are original procedural assets (MIT).
 // Static scenery is merged by material; no per-tree / per-window draw calls.
-export function buildCoast(group, { radius, width, point, radial }) {
+export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }) {
   let seed = 135;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const batches = new Map(),life=createCoastLife();group.userData.coast=life;
@@ -155,18 +155,18 @@ export function buildCoast(group, { radius, width, point, radial }) {
   // Painted grid boxes follow the tangent, leaving the asphalt visible inside.
   for(let row=0;row<5;row++)for(const side of [-1,1]){
     const angle=-(8+row*9+(side>0?4:0))/radial(0),q=point(angle,side*width*.22);
-    box(2.9,.012,.13,finishMaterial,q[0],.054,q[1],q[2]);
+    box(2.9,.012,.13,finishMaterial,q[0],.054+ground(q[0],q[1]),q[1],q[2]);
     for(const edge of [-1,1]){
       const x=q[0]+edge*1.4*Math.cos(q[2])-.63*Math.sin(q[2]);
       const z=q[1]-edge*1.4*Math.sin(q[2])-.63*Math.cos(q[2]);
-      box(.12,.012,1.38,finishMaterial,x,.054,z,q[2]);
+      box(.12,.012,1.38,finishMaterial,x,.054+ground(x,z),z,q[2]);
     }
   }
   // Warm roadside lamps and direction chevrons.
   for(let i=0;i<30;i++) {
     const t=i/30*Math.PI*2,p=point(t,width/2+5);
-    beam([p[0],0,p[1]],[p[0],7,p[1]],.11,dark);
-    box(1.7,.15,.65,cream,p[0],7,p[1]);
+    beam([p[0],0,p[1]],[p[0],7+ground(p[0],p[1]),p[1]],.11,dark);
+    box(1.7,.15,.65,cream,p[0],7+ground(p[0],p[1]),p[1]);
   }
   // Local roadside detail remains outside the analytical collision boundaries.
   const signs=document.createElement('canvas');signs.width=128;signs.height=64;
@@ -176,11 +176,11 @@ export function buildCoast(group, { radius, width, point, radial }) {
   const chevronMaterial=new THREE.MeshBasicMaterial({map:chevronTexture,side:THREE.DoubleSide});
   for(let i=0;i<12;i++){
     const p=point((i+.35)/12*Math.PI*2,width/2+6);
-    add(new THREE.PlaneGeometry(3.2,1.6),chevronMaterial,p[0],1.9,p[1],0,p[2]+Math.PI);
-    beam([p[0],0,p[1]],[p[0],1.3,p[1]],.075,steel);
+    add(new THREE.PlaneGeometry(3.2,1.6),chevronMaterial,p[0],1.9+ground(p[0],p[1]),p[1],0,p[2]+Math.PI);
+    beam([p[0],0,p[1]],[p[0],1.3+ground(p[0],p[1]),p[1]],.075,steel);
   }
   const posts=[];
-  for(let i=0;i<72;i++){const p=point(i/72*Math.PI*2,width/2+4.8);posts.push({x:p[0],y:.65,z:p[1],w:.16,h:1.3,d:.16});}
+  for(let i=0;i<72;i++){const p=point(i/72*Math.PI*2,width/2+4.8);posts.push({x:p[0],y:.65+ground(p[0],p[1]),z:p[1],w:.16,h:1.3,d:.16});}
   instancedBoxes(group,cream,posts,160);
   const foamPositions=[],foamIndices=[];
   for(let i=0;i<=256;i++){

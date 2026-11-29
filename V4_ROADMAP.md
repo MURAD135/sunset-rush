@@ -44,3 +44,7 @@ The driving surface is planar. Road grades and wheel contact on varying terrain 
 | 5 · المنافسون والصوت والكاميرات | 80% | توقع المنعطفات، صوت المحرك والمنافس الأقرب، خلاط، خمس كاميرات وإعادة عرض لآخر 30 ثانية | توسيع حالات دفاع المنافسين وتقييم المزيج سمعيًا على أجهزة متعددة |
 | 6 · المحتوى والتقدم | 80% | كأس من ثلاث جولات، ضد الساعة، تحدي انجراف، قيادة حرة، سباقات سريعة، تقدم محفوظ ومكافآت يومية | مسيرة متعددة البطولات وضبط الأسعار وفق جلسات لعب بشرية |
 | 7 · الأداء والتسليم | 85% | تشغيل أوفلاين، حزمة Windows وتحقق من سلامتها، اختبارات متصفح، قياسات البطاقة الفعلية ولقطات من اللعبة | اختبار هاتف فعلي وجلسة حرارية ممتدة وتجربة عجلة قيادة |
+
+## 4.1 engineering checkpoints
+
+The first expansion build renders circuit elevations and samples the same analytical road under each wheel. The Simcade chassis integrates heave, pitch and roll, and grade changes wheel acceleration. Rival contact boxes follow their road heights. Switch between drive and reverse with V below 1 m/s. The seven non-GT shells now have individual Blender station profiles. The cabin and exterior trim still share construction tools. Cinematic uses a time-sliced environment probe for paint, extra water detail, longer vehicle LOD distance and a 4096-pixel shadow map.

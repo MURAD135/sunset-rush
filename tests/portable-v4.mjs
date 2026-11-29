@@ -7,7 +7,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}}),external=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
- await page.context().setOffline(true);await page.goto(pathToFileURL(resolve('artifacts/review/Sunset-Rush-4.html')).href);
+ await page.context().setOffline(true);await page.goto(pathToFileURL(resolve('artifacts/review/Sunset-Rush-4.1.html')).href);
  await page.locator('#mGar').click();await page.locator('#cs button').nth(7).click();
  assert.ok(await page.locator('#buyItem').isDisabled());await page.locator('#tryCar').click();
  await page.keyboard.down('w');await page.waitForFunction(()=>Number(document.querySelector('#spd').textContent)>30);

@@ -51,3 +51,5 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 #gBot #cs button{white-space:normal;overflow-wrap:break-word;line-height:1.2;min-height:38px;padding:6px 3px}
 
 #hud .bar .chips,#hud .bar>.chip,#raceTitle{background:rgba(14,32,40,.78);border-radius:7px;padding:6px 10px;color:#fff7e9}#hud .chip small,#raceTitle b{opacity:1}#keysHelp{text-shadow:0 1px 3px #081923}
+
+#reverseGear{position:fixed;z-index:4;inset-inline-end:18px;top:52%;background:#193139;color:white;border-radius:7px;padding:7px 12px}
