@@ -53,3 +53,10 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 #hud .bar .chips,#hud .bar>.chip,#raceTitle{background:rgba(14,32,40,.78);border-radius:7px;padding:6px 10px;color:#fff7e9}#hud .chip small,#raceTitle b{opacity:1}#keysHelp{text-shadow:0 1px 3px #081923}
 
 #reverseGear{position:fixed;z-index:4;inset-inline-end:18px;top:52%;background:#193139;color:white;border-radius:7px;padding:7px 12px}
+
+#wheelSettings{padding:.6em 0}#wheelSettings output{display:block;margin:.5em 0}#wheelSettings button,#wheelSettings select{margin:3px;padding:5px 9px}#wheelSettings label{display:block}#individualAssists{display:flex;gap:8px}
+
+#carSetup{display:grid;gap:8px;margin-block:12px}#carSetup label{display:grid;grid-template-columns:1fr 25% 52px;align-items:center;gap:6px;font-size:12px}#carSetup input{width:100%}#carSetup output{direction:ltr;color:#ffdb9b}
+
+#photoStudio{position:fixed;z-index:10;bottom:4%;inset-inline-end:3%;background:#10272dec;color:#fff;padding:14px;border-radius:10px;max-width:94vw}#photoStudio label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:6px 0}#photoStudio button{margin:4px;padding:6px 12px}
+.hero .developer-credit{margin-block:8px;color:#f5e9d4;font-size:clamp(12px,1vw,15px);line-height:1.35;text-shadow:0 1px 4px #142832}.developer-credit span{margin-inline-end:.35em}

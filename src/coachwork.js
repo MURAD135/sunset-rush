@@ -45,7 +45,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    for(const side of [-1,1]){const inlet=mesh(new T.SphereGeometry(1,16,8),carbon,side*.998,.53,-.69);inlet.scale.set(.045,.16,.42);}
  }else if(model===7){line([[-.78,.63,2.20],[-.42,.54,2.34],[0,.51,2.39],[.42,.54,2.34],[.78,.63,2.20]],.014,led);}
  const hull=[panels.shell,fleet.hyper,fleet.rally,fleet.berlinetta,fleet.tourer,fleet.sportback,fleet.muscle,fleet.electric][model];
- mesh(panelGeometry(hull),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
+ const shell=mesh(panelGeometry(hull),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
  mesh(panelGeometry(panels.intake),carbon);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){
@@ -92,7 +92,11 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    cylinder(.418,.21,rubber,0);cylinder(.306,.218,carbon,0);cylinder(.251,.023,disc,.11);
    const torus=(r,t,m,x)=>mesh(new T.TorusGeometry(r,t,8,32).rotateY(Math.PI/2),m,side*x,0,0,wheel);
    torus(.362,.060,rubber,.073);torus(.294,.016,alloy,.125);cylinder(.069,.04,alloy,.133);
-   for(let j=0;j<10;j++){const a=j*Math.PI/5,sign=j%2?1:-1;
+   const spokes=[10,12,8,10,15,10,5,7][model];
+   for(let bolt=0;bolt<5;bolt++){const a=bolt*Math.PI*2/5;
+     const lug=mesh(new T.CylinderGeometry(.012,.012,.012,6).rotateZ(Math.PI/2),disc,side*.158,Math.sin(a)*.049,Math.cos(a)*.049,wheel);lug.castShadow=false;
+   }
+   for(let j=0;j<spokes;j++){const a=j*Math.PI*2/spokes,sign=j%2?1:-1;
       const spoke=slab(side*.137,Math.sin(a)*.177,Math.cos(a)*.177,.030,.038,.235,alloy,wheel);spoke.rotation.x=-a+sign*.12;
    }
    slab(side*1.032,.47,z-.17,.036,.17,.086,caliper);
@@ -107,15 +111,40 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    const beam=mesh(new T.ConeGeometry(.65,7,16,1,true).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffe5b5,transparent:true,opacity:.035,depthWrite:false,blending:T.AdditiveBlending}),side*.78,.58,5.70);
    beam.castShadow=false;beam.visible=false;beams.push(beam);
  }
- batchCar(body);
- // Rake all upper surfaces together, including glass, roof and pillars.
- if(rake)for(const m of body.children){
-   if(!m.isMesh||!m.visible)continue;
-   m.updateMatrix();const geo=m.geometry;geo.applyMatrix4(m.matrix);
-   m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
-   const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+rake*Math.max(0,(p.getY(i)-.80)/.60));
-   geo.computeVertexNormals();geo.computeBoundingSphere();
+ // Fit the trim to each sculpted nose and tail before material batching.
+ // Preserve smooth indexed normals across the body when the cabin is raked.
+ if(model){
+   const stations=[-2.34,-1.65,-.55,.45,1.40,2.03,2.38];
+   const gtWidths=[.67,1.06,.98,.98,1.04,.97,.63],gtDecks=[.71,.89,.79,.77,.75,.64,.48];
+   const cabinHeights=[1,.78,1.43,.86,1.05,1.27,1.10,.94];
+   const rearCabin=[0,-.09,-.48,-.14,.13,-.34,.21,-.20];
+   function fit(x,y,z,trim){
+     if(trim&&Math.abs(z)>.85){
+       let i=1;while(i<6&&z>stations[i])i++;
+       const f=Math.max(0,Math.min(1,(z-stations[i-1])/(stations[i]-stations[i-1])));
+       const mix=a=>a[i-1]+(a[i]-a[i-1])*f;
+       const fade=Math.min(1,(Math.abs(z)-.85)/.65);
+       x*=1+fade*(mix(hull.widths)/mix(gtWidths)-1);
+       y+=fade*(mix(hull.decks)-mix(gtDecks))*Math.min(1,Math.max(0,(y-.23)/.34));
+     }
+     if(trim&&y>.80&&Math.abs(z)<1.8){
+       const upper=y-.80;z+=upper*(rake+rearCabin[model]*Math.max(0,-z))/.60;
+       y=.80+upper*cabinHeights[model];
+     }
+     return [x,y,z];
+   }
+   for(const part of body.children){
+     if(part===shell||!part.visible)continue;
+     if(part.isSprite){part.position.fromArray(fit(...part.position.toArray(),true));continue;}
+     if(!part.isMesh||!part.castShadow)continue;
+     part.updateMatrix();const geometry=part.geometry;geometry.applyMatrix4(part.matrix);
+     part.position.set(0,0,0);part.rotation.set(0,0,0);part.scale.set(1,1,1);
+     const points=geometry.attributes.position;
+     for(let i=0;i<points.count;i++)points.setXYZ(i,...fit(points.getX(i),points.getY(i),points.getZ(i),true));
+     geometry.computeVertexNormals();geometry.computeBoundingSphere();
+   }
  }
+ batchCar(body);
  car.scale.set(width,height,length);
  car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
  correctColors(car);return car;

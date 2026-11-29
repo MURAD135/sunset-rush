@@ -50,7 +50,7 @@ export function animateChassis(car,pose,reduced=false){
   const body=car.userData.body;if(!body)return;
   const amount=reduced?.35:1,travel=Math.min(1,Math.abs(pose.speed)/45);
   body.rotation.x=pose.pitch*.35*amount;body.rotation.z=pose.roll*.5*amount;
-  body.position.y=Math.sin(pose.wheel*1.3)*.012*travel*amount;
+  body.position.y=(car.userData.ride||0)+Math.sin(pose.wheel*1.3)*.012*travel*amount;
   const wheels=car.userData.wh;
   for(let i=0;i<wheels.length;i++){
     const side=i%2===0?-1:1,front=i<2?1:-1;

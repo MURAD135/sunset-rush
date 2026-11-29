@@ -8,3 +8,7 @@
 5. Added predictive opponent braking, cockpit and cinematic views, RPM-driven engine voices and mixer controls.
 6. Added solo events and a three-round Coastal Cup with durable progress.
 7. Built and checked the portable desktop review package.
+
+## 4.1 workshop and fleet checkpoint
+
+The garage stages ride height, spring rate, final drive and front brake bias for loaner drives. Wheel and pedal calibration, three linked cups, tire temperature and wear, engine load audio, a depth-aware photo studio and per-model cabin fitting are playable. The menu, HTML metadata and portable package credit Murad Adnan Khayoon. The unit suite passed 78 checks. Browser tests exercised photo export, wallet isolation, championship persistence, all eight cars, three Simcade laps and audio signal output.

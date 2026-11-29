@@ -48,3 +48,5 @@ The driving surface is planar. Road grades and wheel contact on varying terrain 
 ## 4.1 engineering checkpoints
 
 The first expansion build renders circuit elevations and samples the same analytical road under each wheel. The Simcade chassis integrates heave, pitch and roll, and grade changes wheel acceleration. Rival contact boxes follow their road heights. Switch between drive and reverse with V below 1 m/s. The seven non-GT shells now have individual Blender station profiles. The cabin and exterior trim still share construction tools. Cinematic uses a time-sliced environment probe for paint, extra water detail, longer vehicle LOD distance and a 4096-pixel shadow map.
+
+In the second checkpoint, phases 1/2 gained mechanical loaner setup, independent pedal calibration, switchable aids and tire thermal/wear state. Phases 3/4 gained fitted greenhouse and light geometry, detailed rims and asphalt. Phases 5/6 gained load-sensitive sound, showroom and paused-race photography and three linked cups. Hardware wheel feel, bespoke interiors, track-by-track scenery and sustained performance remain open. The phase percentages above refer to RC1.

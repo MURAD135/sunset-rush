@@ -43,5 +43,7 @@ try{
  await page.locator('#again').click();await page.evaluate(()=>__sunset.flush());await page.reload();
  await page.waitForFunction(()=>window.__sunset);await page.locator('#mEvents').click();
  assert.ok(await page.locator('#cupStart').isDisabled());assert.match(await page.locator('#cupStatus').innerText(),/3\/3/);
+ assert.ok(await page.locator('#alpineCup').isEnabled());assert.ok(await page.locator('#enduranceCup').isDisabled());
+ await page.locator('#alpineCup').click();await finishRace();assert.equal((await saved()).stats.r,4);
  assert.deepEqual(errors,[]);console.log('Calendar passed: time trial, drift, full cup, idempotent rewards, durable completion.');
 }finally{await browser.close()}

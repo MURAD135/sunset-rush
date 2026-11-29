@@ -13,6 +13,7 @@ portable.write_bytes(html.read_bytes())
 launcher = '@echo off\r\nstart "" "%~dp0Sunset-Rush-4.1.html"\r\n'
 (output / "Play Sunset Rush 4.1.cmd").write_bytes(launcher.encode("ascii"))
 help_text = """Sunset Rush 4.1 — local review
+Game developed by Murad Adnan Khayoon.
 
 فك ضغط الملف كاملًا، ثم افتح Sunset-Rush-4.1.html أو شغّل Play Sunset Rush 4.1.cmd.
 من الإعدادات يمكنك تصدير حفظ نسختك السابقة واستيراده هنا.

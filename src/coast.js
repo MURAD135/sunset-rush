@@ -182,6 +182,15 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }
   const posts=[];
   for(let i=0;i<72;i++){const p=point(i/72*Math.PI*2,width/2+4.8);posts.push({x:p[0],y:.65+ground(p[0],p[1]),z:p[1],w:.16,h:1.3,d:.16});}
   instancedBoxes(group,cream,posts,160);
+  // Wave-cut rocks collect in small coves rather than a uniform roadside ring.
+  for(let c=0;c<14;c++){
+    const t=(c+.4)*Math.PI/7;
+    for(let j=0;j<5;j++){
+      const a=t+random()*.044,r=radial(a)+width/2+24+random()*13;
+      const stone=new THREE.IcosahedronGeometry(1,0),scale=.45+random()*1.2;
+      stone.scale(scale*1.6,scale*.67,scale);add(stone,rock,Math.cos(a)*r,-.73,Math.sin(a)*r,random()*.35,random()*6.28);
+    }
+  }
   const foamPositions=[],foamIndices=[];
   for(let i=0;i<=256;i++){
     const t=i/256*Math.PI*2,r=radial(t)+width/2+29;
@@ -189,7 +198,12 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }
     if(i<256){const n=i*2;foamIndices.push(n,n+2,n+1,n+1,n+2,n+3);}
   }
   const foamGeometry=new THREE.BufferGeometry();foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(foamPositions,3));foamGeometry.setIndex(foamIndices);foamGeometry.computeVertexNormals();
-  const foam=new THREE.Mesh(foamGeometry,new THREE.MeshBasicMaterial({color:'#d2eadb',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));group.add(foam);
+  const foam=new THREE.Mesh(foamGeometry,new THREE.MeshBasicMaterial({color:'#d2eadb',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));foam.material.onBeforeCompile=shader=>{
+    shader.uniforms.surfTime=life.time;shader.uniforms.surfDetail=life.detail;
+    shader.vertexShader='varying vec2 surfXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsurfXZ=position.xz;');
+    shader.fragmentShader='varying vec2 surfXZ;uniform float surfTime,surfDetail;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\nif(surfDetail>.5){float wash=sin(length(surfXZ)*2.1-surfTime*1.9+sin(surfXZ.x*.45)+sin(surfXZ.y*.8));diffuseColor.a*=smoothstep(-.85,.70,wash);}');
+  };
+  group.add(foam);
   for(const [material, geometries] of batches) spatialBatch(group,material,geometries,{castShadow:![sand,green,cliffs,building].includes(material)});
   return { water:waterMaterial };
 }

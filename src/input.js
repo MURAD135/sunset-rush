@@ -1,3 +1,4 @@
+import {wheelValues} from './wheel-input.js';
 const codes={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'g',KeyW:'g',ArrowDown:'b',KeyS:'b',Space:'h',ShiftLeft:'n',ShiftRight:'n',KeyE:'n'};
 const blank=()=>({l:0,r:0,g:0,b:0,h:0,n:0});
 export function readGamepad(pad){
@@ -8,8 +9,8 @@ export function readGamepad(pad){
   k.b=pad.buttons[6]?.value||0;k.h=pad.buttons[1]?.value||0;k.n=pad.buttons[2]?.value||0;
   return k;
 }
-export function installInput(target,{pause,recover,camera,onBlur}){
-  const held=new Set(),touch=new Map();let lastStart=false,lastRecover=false,lastCamera=false;
+export function installInput(target,{pause,recover,camera,onBlur,wheel=()=>null,shift=()=>{}}){
+  const held=new Set(),touch=new Map();let lastUp=false,lastDown=false,lastStart=false,lastRecover=false,lastCamera=false;
   const clear=()=>{held.clear();touch.clear();Object.assign(target,blank());};
   addEventListener('keydown',e=>{
     if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
@@ -25,10 +26,13 @@ export function installInput(target,{pause,recover,camera,onBlur}){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();onBlur();}});
   addEventListener('gamepaddisconnected',clear);
   return {clear,poll(){
-    const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);
-    Object.assign(target,readGamepad(pad));
+    const pads=Array.from(navigator.getGamepads?.()||[]),config=wheel(),wheelPad=config&&pads[config.port];
+    const useWheel=!!wheelPad?.connected,pad=useWheel?wheelPad:pads.find(p=>p?.connected);
+    Object.assign(target,{clutch:0},useWheel?wheelValues(pad,config):readGamepad(pad));
+    const up=useWheel&&pad.buttons[config.up]?.pressed,down=useWheel&&pad.buttons[config.down]?.pressed;
+    if(up&&!lastUp)shift(1);if(down&&!lastDown)shift(-1);lastUp=up;lastDown=down;
     for(const code of held)target[codes[code]]=1;for(const action of touch.values())target[action]=1;
-    const start=!!pad?.buttons[9]?.pressed, back=!!pad?.buttons[8]?.pressed, cam=!!pad?.buttons[3]?.pressed;
+    const start=!useWheel&&!!pad?.buttons[9]?.pressed, back=!useWheel&&!!pad?.buttons[8]?.pressed, cam=!useWheel&&!!pad?.buttons[3]?.pressed;
     if(start&&!lastStart)pause();if(back&&!lastRecover)recover();if(cam&&!lastCamera)camera();
     lastStart=start;lastRecover=back;lastCamera=cam;
   }};

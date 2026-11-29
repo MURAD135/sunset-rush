@@ -1,3 +1,5 @@
+import {normalizeSetups} from './car-setup.js';
+import {normalizeWheel} from './wheel-input.js';
 import {normalizeEvents} from './events.js';
 import { normalizeSession, normalizeResults } from './profile-data.js';
 // One coherent profile per atomic localStorage write, plus its previous generation.
@@ -36,6 +38,7 @@ export function normalizeValue(key,raw){
     if(!object(v))throw Error('Invalid custom quality');out={dpr:[.75,1,1.5,2].includes(v.dpr)?v.dpr:1.5,shadow:[0,512,1024,2048,3072].includes(v.shadow)?v.shadow:1024,lod:[35,85,180].includes(v.lod)?v.lod:85};
   }else if(key==='sunset-driving'){
     if(!object(v))throw Error('Invalid driving options');out={simcade:!!v.simcade,manual:!!v.manual,assisted:v.assisted!==false,telemetry:!!v.telemetry};
+    if(v.setups)out.setups=normalizeSetups(v.setups);if(v.wheel)out.wheel=normalizeWheel(v.wheel);if(Array.isArray(v.aids))out.aids=[0,1,2].map(i=>v.aids[i]!==false);
   }else if(key==='sunset-graphics'){
     if(!object(v))throw Error('Invalid graphics');out={reduced:!!v.reduced,dynamic:v.dynamic!==false,target:[30,60,120].includes(v.target)?v.target:60};
   }else if(key==='sunset-preferences'){

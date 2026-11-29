@@ -32,10 +32,10 @@ export class RaceAudio {
     this.cues=[voice('sine'),voice('sine')];
   }
   target(param,value,time=.06){param.setTargetAtTime(value,this.context.currentTime,time);}
-  update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,rpm=0,gear=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
+  update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
     const v=engineVoice(speed,throttle,car);
     this.effectsVolume=mixer.effects;
-    if(rpm){const cylinders=[6,10,4,8,12,5,8,1][car];v.frequency=v.electric?85+rpm*.039:rpm*cylinders/120;v.cutoff=300+rpm*.17+throttle*700;}
+    if(rpm){const cylinders=[6,10,4,8,12,5,8,1][car];v.frequency=v.electric?85+rpm*.039:rpm*cylinders/120;v.cutoff=300+rpm*.17+throttle*550+load*420;}
     if(active&&gear&&this.lastGear&&gear!==this.lastGear)this.cue(105,.075,'triangle',.045);
     this.lastGear=gear;
     this.target(this.rival.source.frequency,48+(nearest?.speed||0)*2.2);
@@ -44,8 +44,8 @@ export class RaceAudio {
     this.target(this.master.gain,active&&!muted?.7:0,.025);
     this.target(this.engine.source.frequency,v.frequency);this.target(this.harmonic.source.frequency,v.frequency*(v.electric?2: .5));
     this.target(this.engine.filter.frequency,v.cutoff);this.target(this.engine.gain.gain,mixer.engine*(v.electric?.008:v.gain));
-    this.target(this.harmonic.gain.gain,mixer.engine*(v.electric?.025:v.gain*.35));
-    this.target(this.boost.source.frequency,170+speed*3);this.target(this.boost.gain.gain,nitro?.018*mixer.effects:0);
+    this.target(this.harmonic.gain.gain,mixer.engine*(v.electric?.025:v.gain*(.25+.24*load)));
+    this.target(this.boost.source.frequency,170+speed*3+load*50);this.target(this.boost.gain.gain,nitro?.018*mixer.effects:0);
     this.target(this.skid.gain,clamp(drift,0,1)*clamp(speed/35,0,1)*.065*mixer.road);this.target(this.rain.gain,weather*.025*mixer.road);
   }
   cue(frequency,duration,type='sine',volume=.1){

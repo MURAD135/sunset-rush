@@ -1,5 +1,7 @@
 # Sunset Rush · سباق الغروب
 
+Game developed by **Murad Adnan Khayoon** (MURAD135). طوّر اللعبة **Murad Adnan Khayoon**. Asset and library credits are listed in [ASSET_LICENSES.md](ASSET_LICENSES.md).
+
 **Sunset Rush 4.0 RC1** is the local review build of the eight-car racer. Drive the Blender GT around Golden Coast, choose Classic, Sport or Simcade handling, or enter the three-round Coastal Cup. The garage lets you inspect and drive a locked car or upgrade on any balance. Buying requires a separate action.
 
 **للتشغيل على Windows** فك ضغط الحزمة وافتح `Sunset-Rush-4.html`. من المرآب يمكنك تجربة أي سيارة قبل شرائها. يمكنك نقل تقدمك بتصدير الحفظ من إعدادات النسخة القديمة واستيراده في الجديدة.

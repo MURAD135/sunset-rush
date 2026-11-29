@@ -8,6 +8,14 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.context().setOffline(true);await page.goto(pathToFileURL(resolve('artifacts/review/Sunset-Rush-4.1.html')).href);
+ const byline=page.locator('.developer-credit');
+ assert.equal(await page.locator('meta[name=author]').getAttribute('content'),'Murad Adnan Khayoon');
+ assert.equal(await byline.locator('bdi').innerText(),'Murad Adnan Khayoon');
+ await page.locator('#mSet').click();await page.locator('#lg button').nth(1).click();await page.locator('#cS').click();
+ assert.match(await byline.innerText(),/Developed by\s+Murad Adnan Khayoon/);
+ await page.setViewportSize({width:390,height:844});
+ const box=await byline.boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=844);
+ await page.setViewportSize({width:1280,height:800});
  await page.locator('#mGar').click();await page.locator('#cs button').nth(7).click();
  assert.ok(await page.locator('#buyItem').isDisabled());await page.locator('#tryCar').click();
  await page.keyboard.down('w');await page.waitForFunction(()=>Number(document.querySelector('#spd').textContent)>30);

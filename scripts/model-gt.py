@@ -105,5 +105,5 @@ for name,(widths,decks) in bodies.items():
         half=[(0,top),(.36*width,top+.018),(shoulder*width,top+.04),(.92*width,belt),(width,belt-.025),(width,(belt+bottom)*.5),(.99*width,bottom),(.8*width,bottom-.03),(.70*width,.25)]
         rows.append([(x,y,z) for x,y in half+[(-x,y) for x,y in reversed(half[1:])]])
     surface(name,rows,True,1)
-    fleet[name]=parts.pop(name)
+    fleet[name]={**parts.pop(name),'widths':widths,'decks':decks}
 (root/'src/assets/fleet.json').write_text(json.dumps(fleet,separators=(',',':'))+'\n',encoding='utf8')
