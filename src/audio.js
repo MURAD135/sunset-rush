@@ -19,6 +19,8 @@ export class RaceAudio {
       let filter=null;if(filterType){filter=make('createBiquadFilter');filter.type=filterType;source.connect(filter);filter.connect(gain);}else source.connect(gain);
       gain.connect(this.master);source.start();this.sources.push(source);return {source,gain,filter};
     };
+    const spectra=[[1,.58,.27,.38,.16,.08],[1,.28,.47,.13,.30,.12],[1,.81,.19,.41,.12,.27],[1,.39,.68,.28,.19,.27],[1,.29,.35,.18,.33,.21],[1,.53,.42,.28,.25,.17],[1,.73,.59,.40,.35,.25]];
+    this.exhaustWaves=spectra.map(partials=>context.createPeriodicWave(new Float32Array(partials.length+1),Float32Array.from([0,...partials])));
     this.engine=voice('sawtooth','lowpass');this.harmonic=voice('triangle');this.boost=voice('sine');
     const noise=make('createBufferSource'),buffer=context.createBuffer(1,context.sampleRate,context.sampleRate),data=buffer.getChannelData(0);
     let seed=135;for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1;}
@@ -40,6 +42,10 @@ export class RaceAudio {
   target(param,value,time=.06){param.setTargetAtTime(value,this.context.currentTime,time);}
   update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,interior=false,tunnel=false,surface=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
     const v=engineVoice(speed,throttle,car);
+    if(this.voiceCar!==car){
+      if(v.electric)this.engine.source.type='sine';else this.engine.source.setPeriodicWave(this.exhaustWaves[car]);
+      this.voiceCar=car;
+    }
     this.effectsVolume=mixer.effects;
     if(rpm){const cylinders=[6,10,4,8,12,5,8,1][car];v.frequency=v.electric?85+rpm*.039:rpm*cylinders/120;v.cutoff=300+rpm*.17+throttle*550+load*420;}
     if(active&&gear&&this.lastGear&&gear!==this.lastGear)this.cue(105,.075,'triangle',.045);

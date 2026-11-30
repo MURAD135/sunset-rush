@@ -1,7 +1,26 @@
 import * as T from 'three';
 import {instancedBoxes} from './graphics.js';
+import {buildLandscape} from './landscape.js';
 const districts=['paddock','marina','town','forest','town','forest','quarry','marina','quarry','paddock'];
-export function addCircuitLandmarks(group,id,width,point){
+function addRidge(group,id,point,width){
+ const pos=[],rgb=[],indices=[],steps=192,high=[2,3,5,6,8,9].includes(id);
+ const bands=[0,.16,.36,.55,.73,.88,1],soil=new T.Color(),stone=new T.Color(0x797c72).convertSRGBToLinear(),scrub=new T.Color(0x647054).convertSRGBToLinear();
+ for(let i=0;i<=steps;i++){
+   const a=(i%steps)*Math.PI*2/steps;
+   for(let j=0;j<bands.length;j++){
+     const t=bands[j],fold=.49+.22*Math.cos(5*a+id)+.16*Math.sin(9*a+t*2)+.09*Math.cos(21*a-t*4)+.04*Math.sin(55*a+t*8);
+     const [x,z]=point(a,width/2+76+t*(high?240:285)+t*11*Math.sin(12*a+id));
+     const h=Math.max(.08,fold)*(high?140:45)*Math.sin(t*Math.PI)**1.35;
+     pos.push(x,h-.38,z);soil.copy(scrub).lerp(stone,Math.min(1,h/45+.14*Math.cos(23*a+j))).multiplyScalar(.84+.12*Math.sin(38*a+j*.8));
+     rgb.push(soil.r,soil.g,soil.b);
+     if(i&&j){const n=i*bands.length+j,l=bands.length;indices.push(n-l-1,n-l,n,n-l-1,n,n-1);}
+   }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const ridge=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));ridge.receiveShadow=true;group.add(ridge);
+}
+export function addCircuitLandmarks(group,id,width,point,ground){
+ const sites={pine:[],works:[],bluff:[]};
  const district=districts[id],stone=[],trim=[];
  const base=new T.MeshLambertMaterial({color:district==='forest'?0x5a4538:district==='quarry'?0x8b7054:0x536777});
  const accent=new T.MeshLambertMaterial({color:district==='forest'?0x45573e:district==='quarry'?0xcb853f:0xe7c490});
@@ -9,21 +28,31 @@ export function addCircuitLandmarks(group,id,width,point){
  for(let i=0;i<28;i++){
    const a=(i+.5)/28*Math.PI*2,p=point(a,width/2+26+6*Math.sin(i*7+id));
    const [x,z]=p,h=4+(i*7+id)%11;
+   const nature=district==='forest'||district==='quarry';
+   if(nature||i%3===0){
+     const side=i%2===0?1:-1,offset=side*(width/2+18+4*Math.sin(i+id));
+     const [sx,sz,heading]=point(a,offset);
+     const name=nature?(district==='forest'?(i%4?'pine':'bluff'):(i%6?'bluff':'pine')):'works';
+     sites[name].push([sx,ground(sx,sz)-.12,sz,heading+Math.PI*.5+(nature?i*.19:0),name==='bluff'?1.4+(i%3)*.42:.88+(i%5)*.12]);
+     continue;
+   }
    if(district==='town'){
      put(stone,x,h/2,z,8,h,7);put(trim,x,h+.15,z,8.4,.3,7.4);
      for(let y=1.4;y<h-.4;y+=2.1)for(let n=-1;n<=1;n++)put(trim,x+n*2.1,y,z-3.52,1.35,.7,.12);
    }else if(district==='marina'){
      put(stone,x,4,z,.48,8,.48);put(trim,x+2.1,7.7,z,4.5,.35,.35);
      put(stone,x+4.2,6.3,z,.07,2.8,.07);put(trim,x,1,z+3,5,2,2);
-   }else if(district==='forest'){
-     put(stone,x,h*.35,z,.48,h*.7,.48);
-     for(let j=0;j<3;j++){const crown=new T.Mesh(new T.ConeGeometry((3-j*.6),h*.65,9),accent);crown.position.set(x,h*(.47+j*.18),z);group.add(crown);}
-   }else if(district==='quarry'){
-     for(let j=0;j<3;j++)put(stone,x+j*1.6,1.3*j+.65,z,8-j,1.3,9-j);
-     if(i%3===0)put(trim,x,5,z,5,.65,.7);
+
    }else{
      put(stone,x,1.15,z,8,2.3,5);put(trim,x,2.5,z,9,.4,5.8);
    }
  }
- instancedBoxes(group,base,stone);if(trim.length)instancedBoxes(group,accent,trim);
+ for(let i=0;i<34;i++){
+   const a=i*2.39996+id*.24,offset=width/2+42+17*Math.cos(i*.83);
+   const [x,z]=point(a,offset);
+   sites.pine.push([x,ground(x,z)-.1,z,a,.78+(i%6)*.13]);
+ }
+ addRidge(group,id,point,width);
+ buildLandscape(group,sites);
+ if(stone.length)instancedBoxes(group,base,stone);if(trim.length)instancedBoxes(group,accent,trim);
 }

@@ -3,7 +3,7 @@ const g=9.81, radius=.335, ratios=[3.45,2.18,1.58,1.22,1,.81], finalDrive=3.62;
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function createDynamics(){
   return {gear:1,rpm:900,ax:0,ay:0,lateral:0,yawRate:0,shiftTime:0,slipAngle:0,
-    wheels:Array.from({length:4},()=>({omega:0,slip:0,load:0,fx:0,fy:0,travel:0,travelRate:0,temp:42,wear:0}))};
+    wheels:Array.from({length:4},()=>({omega:0,slip:0,load:0,fx:0,fy:0,travel:0,travelRate:0,temp:42,wear:0,damperDamage:0}))};
 }
 export function changeGear(state,delta){if(!state.shiftTime){state.gear=limit(state.gear+delta,1,6);state.shiftTime=.17;}}
 export function engineTorque(spec,rpm){

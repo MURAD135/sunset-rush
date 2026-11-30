@@ -15,6 +15,19 @@ export function makeCockpit(){
  const accent=new T.MeshStandardMaterial({color:0xb78d64,roughness:.48,metalness:.55});
  const rail=add(new T.BoxGeometry(1.36,.008,.025),accent,.18,-.245,-.54);
  for(let i=0;i<6;i++)add(new T.BoxGeometry(.102,.003,.009),rim,.29,-.19-i*.009,-.565);
+ const brushed=new T.MeshStandardMaterial({color:0x8e969c,roughness:.38,metalness:.72});
+ for(const side of [-1,1]){
+   const paddle=add(new T.BoxGeometry(.025,.098,.012),brushed,-.025+side*.104,-.213,-.508);
+   paddle.rotation.z=-side*.26;
+   const key=add(new T.BoxGeometry(.036,.015,.015),rim,0,0,0);
+   wheel.attach(key);key.position.set(side*.081,.014,.013);
+ }
+ const consoleFace=add(new T.BoxGeometry(.14,.095,.022),trim,.20,-.28,-.49);
+ for(let i=0;i<3;i++){
+   const knob=add(new T.CylinderGeometry(.013,.013,.012,16),brushed,.15+i*.044,-.278,-.468);
+   knob.rotation.x=Math.PI/2;
+   add(new T.BoxGeometry(.002,.009,.003),rim,knob.position.x,-.272,-.46);
+ }
  const needles=[],faces=[];
  for(const x of [-.076,.028]){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
@@ -35,6 +48,7 @@ export function makeCockpit(){
  group.userData.select=model=>{
    const colors=[0xbf8d59,0xf1bb36,0xcf4343,0x9b3d30,0x986943,0x7998ab,0xb67544,0x5ccdd6];
    accent.color.setHex(colors[model]);dash.scale.y=[.32,.27,.36,.26,.34,.35,.37,.29][model];
+   consoleFace.rotation.z=(model===2||model===6)?.042:0;
    rail.rotation.z=[0,-.05,.01,-.04,.025,0,.035,-.02][model];
    faces.forEach(({ctx,texture},dial)=>{
      ctx.fillStyle='#102026';ctx.fillRect(0,0,256,256);

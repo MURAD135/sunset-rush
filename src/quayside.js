@@ -1,7 +1,7 @@
 import * as T from 'three';
 import packed from './assets/quayside.json';
 
-export function addQuayside(group,placements,night=false){
+export function bakedGeometry(packed){
   const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const records=bytes(packed[0]),data=new DataView(records.buffer),pos=[],color=[];
   for(let i=0;i<records.length;i+=9){
@@ -12,6 +12,10 @@ export function addQuayside(group,placements,night=false){
   indexed.setAttribute('position',new T.Float32BufferAttribute(pos,3));indexed.setAttribute('color',new T.Float32BufferAttribute(color,3));
   indexed.setIndex(new T.BufferAttribute(new Uint16Array(bytes(packed[1]).buffer),1));
   const geo=indexed.toNonIndexed();indexed.dispose();geo.computeVertexNormals();
+  return geo;
+}
+export function addQuayside(group,placements,night=false){
+  const geo=bakedGeometry(packed);
   const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82});
   mat.onBeforeCompile=s=>{
     s.uniforms.litWindows={value:night?1:0};

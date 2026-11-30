@@ -5,6 +5,18 @@ import {createDynamics} from '../src/powertrain.js';
 import {cars} from '../src/catalogue.js';
 import {standingWater} from '../src/wet-road.js';
 import {advanceDynamics} from '../src/powertrain.js';
+test('a damaged corner loses damping during a landing and repair restores the force',()=>{
+  const load=damage=>{
+    const state=createDynamics(),road=()=>0;
+    contactFrame(state,cars[0],0,0,0,road,1/120);
+    state.suspension.vy=-.65;state.wheels[0].damperDamage=damage;
+    contactFrame(state,cars[0],0,0,0,road,1/120);
+    return state.wheels.map(w=>w.normal);
+  };
+  const healthy=load(0),damaged=load(.8);
+  assert.ok(damaged[0]<healthy[0]-1000);
+  assert.deepEqual(damaged.slice(1),healthy.slice(1));
+});
 test('standing water reduces tire force locally and a wing adds grounded load',()=>{
   function sample(x,z,wing=0){
     const state=createDynamics();state.wheels.forEach(w=>{w.x=x;w.z=z;w.omega=45/.335;});

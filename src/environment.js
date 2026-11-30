@@ -37,7 +37,11 @@ export function createWater(life){
         if(detail>1.5){
           float crest=smoothstep(.32,.55,a.x+b.y*.6);
           sea=mix(sea,vec3(.68,.82,.77),crest*.32);
-          sea+=vec3(.15,.19,.22)*pow(fresnel,2.);
+          vec3 reflected=reflect(-view,normal);
+          float band=clamp(reflected.y*2.7,0.,1.);
+          vec3 horizon=mix(vec3(.20,.30,.34),vec3(.79,.53,.36),daylight);
+          vec3 sky=mix(horizon,vec3(.23,.42,.58),smoothstep(0.,1.,band));
+          sea=mix(sea,sky,min(.85,.16+.77*fresnel));
         }
         sea=mix(sea,vec3(.66,.42,.25),distanceFog*.7);
         vec3 moon=normalize(vec3(-.24,.28,.91));

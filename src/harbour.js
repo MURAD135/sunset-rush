@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {buildLandscape} from './landscape.js';
 import {addQuayside} from './quayside.js';
 import {createCoastLife,createWater} from './environment.js';
 import {instancedBoxes} from './graphics.js';
 
 // The same lots define the marina street plan, collision boundaries and map.
-const blocksX=5,blocksZ=4,pitchX=66,pitchZ=54;
+const blocksX=7,blocksZ=6,pitchX=66,pitchZ=54;
 const edgeX=blocksX*pitchX/2,edgeZ=blocksZ*pitchZ/2;
 export const harbourSpawn=[-pitchX,-pitchZ,Math.PI/2];
 // Shuttle routes follow the street grid. Each corner has a circular turning
@@ -27,7 +28,7 @@ export function harbourTraffic(){
         this.x=[x+r+u,x+w,x+w-r-u,x][j];this.z=[z,z+r+u,z+d,z+d-r-u][j];this.heading=[Math.PI/2,0,-Math.PI/2,Math.PI][j];}
     }};
   };
-  return [make(-96,-51,192,102,112,8),make(-96,-51,192,102,368,9),make(-30,3,126,102,38,7),make(-162,-105,126,102,215,8)];
+  return [make(-96,-51,192,102,112,8),make(-96,-51,192,102,368,9),make(-30,3,126,102,38,7),make(-162,-105,126,102,215,8),make(36,-159,126,264,175,11),make(-228,-105,192,210,245,10)];
 }
 export function harbourLayout(){
   const lots=[];
@@ -48,7 +49,7 @@ export function constrainHarbour(p,lots){
   return p.x!==x||p.z!==z;
 }
 export function buildHarbour(group,night,roadDetail,asphalt){
-  const lots=harbourLayout(),boxes=new Map(),markets=[];
+  const lots=harbourLayout(),boxes=new Map(),markets=[],sites={pine:[],works:[]};
   const palette={paving:0x989286,brick:0x9e6554,sand:0xc9b388,slate:0x586273,
     iron:0x334451,roof:0x526677,glass:night?0xffce89:0x73919c,stripe:0xe9dfbf,crane:0xca813d,
     cargo:0x7c4842,teal:0x447d79,bulb:0xffdf99};
@@ -85,7 +86,11 @@ export function buildHarbour(group,night,roadDetail,asphalt){
       markets.push([x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]);
       continue;
     }
-    if(row===3){
+    if(row===2||row===4&&col%2===0){
+      for(const side of [-1,1])sites.works.push([x+side*10.3,.2,z,side*Math.PI/2,1.54]);
+      sites.pine.push([x-3,.2,z+d/2-2,col*.73,.77]);continue;
+    }
+    if(row===blocksZ-1){
       for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
         const levels=1+(col+i+j+4)%2,cx=x+i*12,cz=z+j*7,h=2.65*levels;
         put((i+j+col)%2?'cargo':'teal',cx,.2+h/2,cz,10.8,h,4.3);
@@ -129,10 +134,10 @@ export function buildHarbour(group,night,roadDetail,asphalt){
     const before=group.children.length;instancedBoxes(group,mat,items,120);
     for(const mesh of group.children.slice(before)){mesh.castShadow=!['stripe','glass','bulb'].includes(key);mesh.receiveShadow=true;}
   }
-  addQuayside(group,markets,night);return lots;
+  buildLandscape(group,sites);addQuayside(group,markets,night);return lots;
 }
 export function drawHarbourMap(ctx,p,lots){
-  const scale=.49;ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,96);ctx.scale(scale,scale);
+  const scale=84/(Math.max(edgeX,edgeZ)+9);ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,96);ctx.scale(scale,scale);
   ctx.fillStyle='#868d91';ctx.fillRect(-edgeX-9,-edgeZ-9,2*edgeX+18,2*edgeZ+18);
   ctx.fillStyle='#293642';for(const b of lots)ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
   ctx.translate(p.x,p.z);ctx.rotate(-p.th);ctx.fillStyle='#ffd078';ctx.beginPath();

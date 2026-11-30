@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {distribution} from './renderer-lab/timing.js';
 
-const run=promisify(execFile),out=process.argv.includes('--night-budget')?'artifacts/v5/performance/night-budget':process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
+const run=promisify(execFile),out=process.argv.includes('--landscape')?'artifacts/v5/performance/landscape':process.argv.includes('--night-budget')?'artifacts/v5/performance/night-budget':process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
 await mkdir(out,{recursive:true});
 const uncapped=process.argv.includes('--uncapped'),label=uncapped?'uncapped':'display';
 const args=['--use-angle=d3d11','--force_high_performance_gpu'];

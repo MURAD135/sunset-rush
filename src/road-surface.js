@@ -33,7 +33,8 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
     const terrainRate=w.ground===undefined?0:(h-w.ground)/dt;
     const velocity=s.vy+s.vp*arm+s.vr*lateral-Math.max(-9,Math.min(9,terrainRate));
     const rest=spec.mass*9.81*(f?spec.frontWeight:1-spec.frontWeight)*.5;
-    w.normal=cos<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection-3600*Math.sqrt(springScale)*velocity);
+    const damping=3600*Math.sqrt(springScale)*(1-(w.damperDamage||0)*.82);
+    w.normal=cos<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection-damping*velocity);
     w.ground=h;w.compression=Math.max(-.13,Math.min(.13,deflection));
     force+=w.normal;pitchMoment+=w.normal*arm;rollMoment+=w.normal*lateral;contactArm+=w.normal*(side*sin-cg*cos);
     // Roof and sill corners support the chassis when it lands on its side or roof.

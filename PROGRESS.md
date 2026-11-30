@@ -24,3 +24,7 @@ Opened the body under each of the eight Blender cabins. Exported independent ass
 ## 5.0 quayside visual update
 
 The new Blender waterfront exchange anchors the opening grid and the harbour district. OptiX bakes vertex occlusion into its original architecture. Added eroded terrain, night environment lighting, graded water and rain, moving road traffic, suspension alignment, calibrated dial faces and rollover contacts on the sill and roof. The offline package and captures are available in the local review folder.
+
+## 5.0 circuit landscape and docklands
+
+Added original Blender pines, limestone outcrops and sawtooth workshops across the eleven circuits and harbour. Cycles supplies static occlusion and a packed surface texture. The waterfront spans 42 blocks with six moving vehicles. Side impacts can weaken an individual damper and pit service restores it. Combustion engines have separate exhaust spectra. The hardware browser drove all eleven circuits and the portable release exercised the unpaid loaner offline.
