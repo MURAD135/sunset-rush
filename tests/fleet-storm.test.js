@@ -40,3 +40,11 @@ test('a seven-car championship survives reload and pays its purse once',()=>{
   const row={id:'heat',at:1,track:10,car:0,mode:'simcade',laps:[60,61],time:121,grid:7,place:7,score:81};
   assert.deepEqual(normalizeResults([row]),[row]);assert.throws(()=>normalizeResults([{...row,grid:undefined}]));
 });
+test('a lateral impulse can overturn the car and its roof supports it at rest',()=>{
+  const state=createDynamics(),step=()=>contactFrame(state,cars[0],0,0,0,()=>0,1/60);
+  step().vr=8;
+  for(let frame=0;frame<420;frame++)step();
+  assert.ok(state.suspension.overturned);
+  assert.ok(Math.abs(state.suspension.roll-Math.PI)<.02&&state.suspension.y>0);
+  assert.ok(state.wheels.every(w=>w.normal===0));
+});

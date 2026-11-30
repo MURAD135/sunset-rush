@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import {addHeadland} from './headland.js';
+import {addQuayside} from './quayside.js';
 import { spatialBatch, instancedBoxes } from './graphics.js';
 import { createCoastLife, createWater, addPalmWind, addBoats, addBirds, addBridgeTraffic } from './environment.js';
 
 // All meshes and textures in this file are original procedural assets (MIT).
 // Static scenery is merged by material; no per-tree / per-window draw calls.
-export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }) {
+export function buildCoast(group, { radius, width, point, radial, ground=()=>0, night=false }) {
   let seed = 135;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const batches = new Map(),life=createCoastLife();group.userData.coast=life;
@@ -44,6 +46,12 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }
     const m=material.clone();m.vertexColors=true;m.side=THREE.DoubleSide;add(g,m);
   }
   island(31,-.65,sand);island(15,-.26,green);
+  const promenade=[];
+  for(const angle of [.045,.29,2.87,3.16]){
+    const [x,z,heading]=point(angle,-width/2-12);
+    promenade.push([x,ground(x,z)-.08,z,heading+Math.PI/2,.92]);
+  }
+  addQuayside(group,promenade,night);
   const waterMaterial=createWater(life);
   const water=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMaterial);water.rotation.x=-Math.PI/2;water.position.y=-1.1;water.renderOrder=2;group.add(water);
   group.userData.water=waterMaterial;
@@ -78,10 +86,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0 }
     const p=point(t,side*(width/2+9+random()*6));palm(p[0],p[1],7+random()*5,random()*6.28);
   }
   // Island hills and cypress clusters on the infield.
-  for(let i=0;i<15;i++) {
-    const t=random()*6.28, r=25+random()*70, g=new THREE.SphereGeometry(1,12,7);
-    g.scale(18+random()*22,8+random()*15,18+random()*20);add(g,i%2?green:rock,Math.cos(t)*r,-3,Math.sin(t)*r);
-  }
+  addHeadland(group);
   // Suspension bridge is a distant landmark over the bay, not an invisible obstacle on the circuit.
   const bridge=new THREE.Group();bridge.position.set(100,0,440);bridge.rotation.y=-.34;group.add(bridge);addBridgeTraffic(bridge,life);
   // Build in a local frame then rotate all bridge geometry together.

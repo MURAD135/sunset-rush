@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Original procedural textures, geometry and animation. No simulation state is read or written.
-export function createCoastLife(){return{time:{value:0},motion:{value:1},detail:{value:1},birds:null,traffic:null};}
+export function createCoastLife(){return{time:{value:0},day:{value:1},motion:{value:1},detail:{value:1},birds:null,traffic:null};}
 
 export function createWater(life){
   const size=128,data=new Uint8Array(size*size*4);
@@ -15,9 +15,9 @@ export function createWater(life){
   }
   const ripple=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);ripple.wrapS=ripple.wrapT=THREE.RepeatWrapping;ripple.magFilter=THREE.LinearFilter;ripple.minFilter=THREE.LinearMipMapLinearFilter;ripple.generateMipmaps=true;ripple.needsUpdate=true;
   return new THREE.ShaderMaterial({
-    uniforms:{time:life.time,detail:life.detail,ripple:{value:ripple}},
+    uniforms:{time:life.time,detail:life.detail,daylight:life.day,ripple:{value:ripple}},
     vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
-    fragmentShader:`varying vec3 world;uniform sampler2D ripple;uniform float time,detail;
+    fragmentShader:`varying vec3 world;uniform sampler2D ripple;uniform float time,detail,daylight;
       void main(){
         vec2 uv=world.xz*.019;
         vec2 a=texture2D(ripple,uv+vec2(time*.009,-time*.006)).rg-.5;
@@ -40,6 +40,10 @@ export function createWater(life){
           sea+=vec3(.15,.19,.22)*pow(fresnel,2.);
         }
         sea=mix(sea,vec3(.66,.42,.25),distanceFog*.7);
+        vec3 moon=normalize(vec3(-.24,.28,.91));
+        float glitter=pow(max(dot(reflect(-view,normal),moon),0.),100.);
+        vec3 night=mix(vec3(.003,.009,.017),vec3(.024,.044,.067),fresnel)+vec3(.16,.24,.34)*glitter;
+        sea=mix(night,sea,daylight);
         gl_FragColor=vec4(sea,1.);
         #include <tonemapping_fragment>
         #include <encodings_fragment>

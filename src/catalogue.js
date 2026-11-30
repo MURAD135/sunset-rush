@@ -9,7 +9,10 @@ export const cars = [
   ['Sportback · I5',1510,390,6600,'FWD',.61,2.68,.72,.08,.54],
   ['Muscle · V8',1730,600,6200,'RWD',.56,2.84,.84,.09,.54],
   ['Electric · EV',1890,720,16000,'AWD',.49,2.88,.54,.15,.43],
-].map(([name,mass,torque,redline,drive,frontWeight,wheelbase,dragArea,downforceArea,cg])=>({name,mass,torque,redline,drive,frontWeight,wheelbase,dragArea,downforceArea,cg}));
+].map(([name,mass,torque,redline,drive,frontWeight,wheelbase,dragArea,downforceArea,cg],index)=>({
+  name,mass,torque,redline,drive,frontWeight,wheelbase,dragArea,downforceArea,cg,
+  trackWidth:1.84*[1,1.08,.92,1.04,1.04,.97,1.06,1][index]
+}));
 export const paints=[['#ffd700',300],['#c9d2dc',300],['#ff2ec4',400]];
 export function offer(kind,id,stats,levels,balance){
   let price=0,owned=true;

@@ -20,3 +20,7 @@ Added a Next-Gen asphalt and reflection pass, GPU-driven rain, windshield sweep,
 ## 5.0 fleet, waterfront and night driving
 
 Opened the body under each of the eight Blender cabins. Exported independent assemblies with seats, glazing, structural pillars, wheel designs and lighting signatures. The garage and races use the same models and customization. Added banked wheel contacts and droop, repairable local collision dents, twin headlamps, lit streets, a paved harbour district and a separate seven-car Storm Harbour GP. The browser exercised eight swaps, an unfunded electric test drive, district travel and race grid restoration. The 1080p, 1600p and 4K engine comparison is retained in the local review.
+
+## 5.0 quayside visual update
+
+The new Blender waterfront exchange anchors the opening grid and the harbour district. OptiX bakes vertex occlusion into its original architecture. Added eroded terrain, night environment lighting, graded water and rain, moving road traffic, suspension alignment, calibrated dial faces and rollover contacts on the sill and roof. The offline package and captures are available in the local review folder.

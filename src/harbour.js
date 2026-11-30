@@ -1,10 +1,34 @@
 import * as T from 'three';
+import {addQuayside} from './quayside.js';
+import {createCoastLife,createWater} from './environment.js';
 import {instancedBoxes} from './graphics.js';
 
 // The same lots define the marina street plan, collision boundaries and map.
 const blocksX=5,blocksZ=4,pitchX=66,pitchZ=54;
 const edgeX=blocksX*pitchX/2,edgeZ=blocksZ*pitchZ/2;
-export const harbourSpawn=[0,-edgeZ,Math.PI/2];
+export const harbourSpawn=[-pitchX,-pitchZ,Math.PI/2];
+// Shuttle routes follow the street grid. Each corner has a circular turning
+// radius and arc-length parameterization so traffic keeps its road speed.
+export function harbourTraffic(){
+  const make=(x,z,w,d,offset,speed)=>{
+    const r=5,s=w-2*r,t=d-2*r,a=r*Math.PI/2;
+    const lengths=[s,a,t,a,s,a,t,a],loop=2*(s+t)+4*a;
+    let distance=offset;
+    return {x:0,z:0,heading:0,speed:0,height:0,update(dt,player){
+      const dx=player.x-this.x,dz=player.z-this.z,sn=Math.sin(this.heading),cs=Math.cos(this.heading);
+      const ahead=dx*sn+dz*cs,lane=dx*cs-dz*sn;
+      const target=ahead>0&&ahead<16&&Math.abs(lane)<2.3?Math.max(0,(ahead-6)*.6):speed;
+      this.speed+=Math.max(-6*dt,Math.min(2*dt,target-this.speed));distance=(distance+this.speed*dt)%loop;
+      let u=distance,i=0;while(i<7&&u>=lengths[i])u-=lengths[i++];
+      const corners=[[x+w-r,z+r],[x+w-r,z+d-r],[x+r,z+d-r],[x+r,z+r]];
+      if(i%2){const j=(i-1)/2,angle=(j-1)*Math.PI/2+u/r;
+        this.x=corners[j][0]+r*Math.cos(angle);this.z=corners[j][1]+r*Math.sin(angle);this.heading=-angle;
+      }else{const j=i/2;
+        this.x=[x+r+u,x+w,x+w-r-u,x][j];this.z=[z,z+r+u,z+d,z+d-r-u][j];this.heading=[Math.PI/2,0,-Math.PI/2,Math.PI][j];}
+    }};
+  };
+  return [make(-96,-51,192,102,112,8),make(-96,-51,192,102,368,9),make(-30,3,126,102,38,7),make(-162,-105,126,102,215,8)];
+}
 export function harbourLayout(){
   const lots=[];
   for(let row=0;row<blocksZ;row++)for(let col=0;col<blocksX;col++){
@@ -37,11 +61,30 @@ export function buildHarbour(group,night,roadDetail,asphalt){
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*24,uv.getY(i)*19);
   const road=new T.Mesh(base,new T.MeshStandardMaterial({color:0x625f60,map:asphalt,roughness:.86,metalness:.06}));
   road.receiveShadow=true;road.userData.road=true;roadDetail(road);group.add(road);
-  const water=new T.Mesh(new T.PlaneGeometry(1700,1400).rotateX(-Math.PI/2),
-    new T.MeshStandardMaterial({color:0x315e6c,roughness:.29,metalness:.36}));
+  const life=createCoastLife();group.userData.coast=life;
+  const water=new T.Mesh(new T.PlaneGeometry(1700,1400).rotateX(-Math.PI/2),createWater(life));
   water.position.y=-1.4;group.add(water);
+  for(const side of [-1,1]){
+    const quay=side*(edgeZ+9);
+    put('slate',0,-.75,quay,2*edgeX+20,1.5,1.8);
+    for(let x=-edgeX;x<=edgeX;x+=11){
+      put('iron',x,.52,quay,.37,1.04,.37);
+      if(x+11<=edgeX)put('iron',x+5.5,.76,quay,11,.08,.08);
+    }
+    for(let berth=-2;berth<=2;berth++){
+      const x=berth*59,z=quay+side*8;
+      put('sand',x,-.54,z,3,.48,16);
+      put('teal',x+4,-.83,z,3.3,.72,7.3);
+      put('paving',x+4,-.3,z+.35,2,.73,2.8);
+      put('iron',x+4,3,z,.065,6.8,.065);
+    }
+  }
   for(const {x,z,w,d,col,row} of lots){
     put('paving',x,.10,z,w+1.6,.2,d+1.6);
+    if((row===0&&col%2===1)||(row===1&&col===2)){
+      addQuayside(group,[[x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]],night);
+      continue;
+    }
     if(row===3){
       for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
         const levels=1+(col+i+j+4)%2,cx=x+i*12,cz=z+j*7,h=2.65*levels;
@@ -59,6 +102,11 @@ export function buildHarbour(group,night,roadDetail,asphalt){
       put('roof',cx,height+.45,z,bw+1,.58,d-.4);
       put('iron',cx+2,height+1.1,z-3,3.8,1.2,2.4);
       for(const face of [-1,1]){
+        const outer=cx+side*(bw/2+.07);
+        for(let floor=2;floor<height;floor+=2.7)for(let bay=0;bay<3;bay++)
+          put('glass',outer,floor,z+face*(2.2+bay*4.1),.13,1.20,1.7);
+        put('iron',outer,.99,z+face*9,.16,1.96,2);
+        if(row===1)put('teal',outer+side*.9,2.55,z+face*9,2.1,.19,3.3);
         const fz=z+face*(d-.95)/2;
         for(let floor=2;floor<height;floor+=2.7)for(let win=-2;win<=2;win++)
           put('glass',cx+win*3.35,floor,fz,2,1.24,.12);

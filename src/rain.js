@@ -11,7 +11,7 @@ export function createRain(count=2400){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.BufferAttribute(starts,3));
   geometry.setAttribute('tip',new T.BufferAttribute(tips,1));
-  const uniforms={fall:{value:0},wind:{value:0}};
+  const uniforms={fall:{value:0},wind:{value:0},rainDensity:{value:1}};
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`attribute float tip;uniform float fall,wind;varying float fade;
       void main(){
@@ -20,7 +20,7 @@ export function createRain(count=2400){
         fade=smoothstep(0.,1.2,y)*(1.-smoothstep(25.,28.,y));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
-    fragmentShader:'varying float fade;void main(){gl_FragColor=vec4(.72,.82,.96,.46*fade);}'});
+    fragmentShader:'uniform float rainDensity;varying float fade;void main(){gl_FragColor=vec4(.72,.82,.96,.46*fade*rainDensity);}'});
   const mesh=new T.LineSegments(geometry,material);mesh.frustumCulled=false;mesh.visible=false;
   return {mesh,advance(dt,storm,x,y,z){
     uniforms.fall.value=(uniforms.fall.value+dt*(storm?60:45))%28;

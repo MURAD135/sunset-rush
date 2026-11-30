@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeWindscreen} from './windscreen.js';
+import {cars} from './catalogue.js';
 
 export function makeCockpit(){
  const group=new T.Group(),trim=new T.MeshStandardMaterial({color:0x1b2023,roughness:.78}),rim=new T.MeshStandardMaterial({color:0x0a0c0e,roughness:.64});
@@ -14,9 +15,12 @@ export function makeCockpit(){
  const accent=new T.MeshStandardMaterial({color:0xb78d64,roughness:.48,metalness:.55});
  const rail=add(new T.BoxGeometry(1.36,.008,.025),accent,.18,-.245,-.54);
  for(let i=0;i<6;i++)add(new T.BoxGeometry(.102,.003,.009),rim,.29,-.19-i*.009,-.565);
- const needles=[];
+ const needles=[],faces=[];
  for(const x of [-.076,.028]){
-   add(new T.CircleGeometry(.049,24),new T.MeshBasicMaterial({color:0x142127}),x,-.157,-.67);
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+   const texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;
+   faces.push({ctx:canvas.getContext('2d'),texture});
+   add(new T.CircleGeometry(.049,48),new T.MeshBasicMaterial({map:texture}),x,-.157,-.67);
    add(new T.TorusGeometry(.047,.0025,4,24),new T.MeshBasicMaterial({color:0x99aeaa}),x,-.157,-.663);
    const pivot=new T.Group();pivot.position.set(x,-.157,-.658);group.add(pivot);
    const needle=new T.Mesh(new T.BoxGeometry(.003,.037,.003),new T.MeshBasicMaterial({color:0xfaaa55}));
@@ -32,6 +36,18 @@ export function makeCockpit(){
    const colors=[0xbf8d59,0xf1bb36,0xcf4343,0x9b3d30,0x986943,0x7998ab,0xb67544,0x5ccdd6];
    accent.color.setHex(colors[model]);dash.scale.y=[.32,.27,.36,.26,.34,.35,.37,.29][model];
    rail.rotation.z=[0,-.05,.01,-.04,.025,0,.035,-.02][model];
+   faces.forEach(({ctx,texture},dial)=>{
+     ctx.fillStyle='#102026';ctx.fillRect(0,0,256,256);
+     ctx.textAlign='center';ctx.textBaseline='middle';
+     const max=dial?cars[model].redline/1000:300;
+     for(let i=0;i<=30;i++){
+       const a=-Math.PI/2-2.27+i*4.54/30,c=Math.cos(a),s=Math.sin(a),major=i%5===0;
+       ctx.strokeStyle=dial&&i>=26?'#f57448':'#e3e4d3';ctx.lineWidth=major?4:2;
+       ctx.beginPath();ctx.moveTo(128+c*(major?84:95),128+s*(major?84:95));ctx.lineTo(128+c*106,128+s*106);ctx.stroke();
+       if(major){ctx.fillStyle=ctx.strokeStyle;ctx.font='bold 18px sans-serif';ctx.fillText(String(Math.round(i*max/30)),128+c*67,128+s*67);}
+     }
+     ctx.font='bold 15px sans-serif';ctx.fillStyle='#ddb78e';ctx.fillText(dial?'RPM × 1000':'km/h',128,182);texture.needsUpdate=true;
+   });
  };
  group.userData.wheel=wheel;group.visible=false;return group;
 }

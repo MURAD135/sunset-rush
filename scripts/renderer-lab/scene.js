@@ -13,6 +13,10 @@ renderer.shadowMap.enabled=true;
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,400);
 scene.background=new T.Color(0xb9d9e0);scene.fog=new T.FogExp2(0xb9d9e0,.01);
+const grid=new URLSearchParams(location.search).has('grid');
+let trackCamera;
+if(grid){const {loadGrid}=await import('/grid.js');trackCamera=await loadGrid(T,scene,camera);}
+else {
 const data=await (await fetch('/src/assets/fastback.json')).json(),meshes=new T.Group();
 for(const [name,part] of Object.entries(data)){
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(part.p.map(v=>v/10000),3));geom.setIndex(part.i);geom.computeVertexNormals();
@@ -26,9 +30,10 @@ scene.add(new T.HemisphereLight(0xdceefb,0x80756c,2));
 const sun=new T.DirectionalLight(0xffd9a5,3);sun.position.set(6,12,5);scene.add(sun);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35});sun.shadow.camera.updateProjectionMatrix();
+}
 const compileStart=performance.now();await renderer.compileAsync(scene,camera);const prepareMs=performance.now()-compileStart;
 function render(a){
- camera.position.set(26*Math.sin(a),10,26*Math.cos(a));camera.lookAt(0,0,0);
+ if(grid)trackCamera(a);else{camera.position.set(26*Math.sin(a),10,26*Math.cos(a));camera.lookAt(0,0,0);}
  renderer.render(scene,camera);
 }
 let measurements;
@@ -43,6 +48,6 @@ if(uncapped){
   }
   measurements={frames:frames.length,presentation:distribution(frames)};
 }
-camera.position.set(16,9,27);camera.lookAt(0,0,0);renderer.render(scene,camera);
+if(grid)trackCamera(0);else{camera.position.set(16,9,27);camera.lookAt(0,0,0);}renderer.render(scene,camera);
 window.result={mode,revision:T.REVISION,adapter:gpu,prepareMs,backend:mode==='webgl'?'WebGL2':'WebGPU',
   width:renderer.domElement.width,height:renderer.domElement.height,...measurements};

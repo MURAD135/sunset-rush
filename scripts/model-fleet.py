@@ -116,6 +116,7 @@ def build_group(name,kind,pts,faces,collection):
     return {'xyz':encode(xyz,'h'),'tri':encode(indices,'H')}
 
 fleet={}
+display_roots=[]
 shells=json.loads((assets/'fleet.json').read_text())
 gt=json.loads((assets/'fastback.json').read_text())['shell']
 for index,(name,rear,back,front,nose,belt,top,width,narrow,style) in enumerate(profiles):
@@ -213,9 +214,24 @@ for index,(name,rear,back,front,nose,belt,top,width,narrow,style) in enumerate(p
         faces.append(face)
     build_group(name,'roof',vertices,faces,collection)
     fleet[name]['bodyIndices']=encode([i for face in faces for i in face],'H')
+    # The exchange model uses the same track, roof height and axle spacing as the game.
+    width_scale=[1,1.08,.92,1.04,1.04,.97,1.06,1][index]
+    height_scale=[1,.83,1.13,.90,.97,1.09,1.03,.95][index]
+    wheelbase=[2.70,2.66,2.54,2.64,2.80,2.68,2.84,2.88][index]
+    front_weight=[.53,.43,.58,.44,.51,.61,.56,.49][index]
+    root_object=bpy.data.objects.new(name+' assembly',None)
+    for obj in list(collection.objects):
+        obj.parent=root_object
+        obj.location.y+=(front_weight-.5)*2.8
+    collection.objects.link(root_object)
+    root_object.scale=(width_scale,wheelbase/2.8,height_scale)
+    display_roots.append(root_object)
     bpy.ops.object.select_all(action='DESELECT')
     for obj in collection.objects:obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/(name+'-coachwork.glb')),use_selection=True,export_format='GLB')
+for i,obj in enumerate(display_roots):
+    obj.location=((i%4-1.5)*4.4,(i//4-.5)*8,0)
+bpy.ops.object.select_all(action='DESELECT')
 (assets/'cabins.json').write_text(json.dumps(fleet,separators=(',',':'))+'\n',encoding='utf-8')
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'fleet-authoring.blend'))

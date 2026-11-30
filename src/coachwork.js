@@ -1,3 +1,4 @@
+import {cars} from './catalogue.js';
 import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
@@ -31,7 +32,8 @@ const proportions=[
  [1.04,.97,1.12,-.16],[.97,1.09,1.03,.28],[1.06,1.03,1.10,-.24],[1,.95,1.06,.19]
 ];
 export function buildFastback(color,opt,reflection,glow,model=0){
- const [width,height,length,rake]=proportions[model];
+ const [,height,,rake]=proportions[model],spec=cars[model];
+ const width=spec.trackWidth/1.84,length=spec.wheelbase/2.8;
  const car=new T.Group(),body=new T.Group();car.add(body);
  const paint=new T.MeshPhysicalMaterial({color,metalness:.68,roughness:opt.fin===1?.60:opt.fin===2?.17:.25,clearcoat:opt.fin===1?0:1,clearcoatRoughness:.10,envMap:reflection,envMapIntensity:.72,side:T.DoubleSide});
  const glass=new T.MeshPhysicalMaterial({color:0x31464d,metalness:.09,roughness:.07,envMap:reflection,envMapIntensity:.8,clearcoat:1,side:T.DoubleSide,transparent:true,opacity:.57,depthWrite:false});
@@ -206,6 +208,9 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  const scratches=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(marks,3)),
    new T.LineBasicMaterial({color:0xe0d4bf,transparent:true,opacity:0,depthWrite:false}));
  scratches.visible=false;body.add(scratches);
+ // The simulation origin is the centre of mass, while the authored body is centred between axles.
+ const centreOffset=(spec.frontWeight-.5)*2.8;
+ for(const part of car.children)part.position.z-=centreOffset;
  car.scale.set(width,height,length);
  car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,scratches,dent,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
  correctColors(car);return car;

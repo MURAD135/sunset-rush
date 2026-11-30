@@ -22,7 +22,20 @@ export function duskEnvironment(renderer){
   sky.mapping=T.EquirectangularReflectionMapping;
   const pmrem=new T.PMREMGenerator(renderer);
   const reflection=pmrem.fromEquirectangular(sky);pmrem.dispose();
-  return {sky,reflection};
+  let night;
+  function nightReflection(){
+    if(night)return night.texture;
+    const pixels=data.data.slice();
+    for(let i=0;i<pixels.length;i+=4){
+      pixels[i]*=.63;pixels[i+1]*=.81;
+      if(pixels[i+3])pixels[i+3]=Math.max(0,pixels[i+3]-3);
+    }
+    const map=new T.DataTexture(pixels,data.width,data.height,T.RGBAFormat,T.UnsignedByteType);
+    map.encoding=T.RGBEEncoding;map.flipY=true;map.mapping=T.EquirectangularReflectionMapping;map.needsUpdate=true;
+    const filter=new T.PMREMGenerator(renderer);night=filter.fromEquirectangular(map);filter.dispose();map.dispose();
+    return night.texture;
+  }
+  return {sky,reflection,nightReflection};
 }
 
 export function studio(group){

@@ -80,7 +80,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const fy=lateral*Math.cos(angle)+w.fx*Math.sin(angle);sumY+=fy;moment+=arm*fy;
   }
   const grounded=wheels.some(w=>w.load>0);
-  const drag=pressure*((spec.dragArea??.65)+wing*.035)+(grounded?spec.mass*g*.014*Math.min(1,speed):0);
+  const drag=pressure*((spec.dragArea??.65)+wing*.035)+(state.suspension?.overturned?spec.mass*g*.48:grounded?spec.mass*g*.014*Math.min(1,speed):0);
   state.ax=(sumX-drag)/spec.mass-g*(grounded?state.suspension?.grade||0:0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
   state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
   if(input.assisted&&input.aids?.[2]!==false)state.yawRate*=Math.exp(-.9*dt);

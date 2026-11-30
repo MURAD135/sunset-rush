@@ -11,7 +11,8 @@ const out=path.join(root,'artifacts/engine-lab');
 await mkdir(out,{recursive:true});
 const uncapped=process.argv.includes('--uncapped'),label=uncapped?'uncapped':'display';
 const runBoard=promisify(execFile);
-const browserName=process.env.LAB_BROWSER_NAME||'chrome';
+const grid=process.argv.includes('--grid');
+const browserName=(grid?'grid-':'')+(process.env.LAB_BROWSER_NAME||'chrome');
 const args=['--force_high_performance_gpu'];
 if(process.platform==='win32')args.push('--use-angle=d3d11');
 if(uncapped)args.push('--disable-frame-rate-limit','--disable-gpu-vsync');
@@ -19,6 +20,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 const allowed=new Map([
   ...['three.module.js','three.webgpu.js','three.tsl.js','three.core.js'].map(file=>['/'+file,path.join(build,file)]),
   ['/scene.js',path.join(root,'scripts/renderer-lab/scene.js')],
+  ['/grid.js',path.join(root,'scripts/renderer-lab/grid.js')],
+  ['/grid.json',path.join(out,'grid.json')],
   ['/timing.js',path.join(root,'scripts/renderer-lab/timing.js')],
   ['/src/assets/fastback.json',path.join(root,'src/assets/fastback.json')]
 ]);
@@ -46,11 +49,11 @@ try{
     },500);
     const failed=page.waitForEvent('pageerror',{timeout:0}).then(e=>{throw e});
     try{
-    await page.goto('http://localhost/?mode='+mode+'&pacing='+label);
-    const result=await Promise.race([page.waitForFunction(()=>window.result,null,{timeout:90000}).then(handle=>handle.jsonValue()),failed]);
+    await page.goto('http://localhost/?mode='+mode+'&pacing='+label+(grid?'&grid=1':''));
+    const result=await Promise.race([page.waitForFunction(()=>window.result,null,{timeout:grid?240000:90000}).then(handle=>handle.jsonValue()),failed]);
     const timing=result.presentation??result.throughput;
     console.log(mode,width,height,timing.fps.toFixed(1),'GPU ms',result.gpu?.meanMs);
-    samples.push({...result,board,browser:browser.version()});await page.screenshot({path:path.join(out,browserName+'-'+mode+'-'+label+'-'+width+'.jpg')});
+    samples.push({...result,board,browser:browser.version()});await page.screenshot({path:path.join(out,browserName+'-'+mode+'-'+label+'-'+width+(grid?'.png':'.jpg'))});
     await writeFile(path.join(out,browserName+'-'+label+'-v2.json'),JSON.stringify(samples,null,2));
     }finally{clearInterval(sampler);}
     await page.close();
