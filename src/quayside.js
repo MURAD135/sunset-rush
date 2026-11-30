@@ -20,12 +20,12 @@ export function addQuayside(group,placements,night=false){
       float grain=fract(sin(dot(floor(masonry*28.),vec3(8.73,41.21,19.43)))*4375.12);
       float stain=smoothstep(0.,1.8,masonry.y);
       diffuseColor.rgb*=mix(.82,1.,stain)*(.94+.06*grain);`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      if(vColor.b>vColor.r*1.55 && vColor.g>vColor.r*1.6)
+      if(vColor.b>vColor.r*1.55 && vColor.g>vColor.r*1.6 && abs(vColor.b-vColor.g)<vColor.g*.07)
         totalEmissiveRadiance+=vec3(.62,.31,.105)*litWindows;`);
   };
   let wing;
   for(const [index,[x,y,z,angle,scale=1]] of placements.entries()){
-    if(index&&!wing){wing=geo.clone();wing.setDrawRange(0,packed[2]);}
+    if(index&&!wing){wing=new T.BufferGeometry();for(const [name,attr] of Object.entries(geo.attributes))wing.setAttribute(name,attr);wing.setDrawRange(0,packed[2]);}
     const building=new T.Mesh(index?wing:geo,mat);building.name='Port Exchange';building.position.set(x,y,z);
     building.rotation.y=angle;building.scale.setScalar(scale);building.castShadow=true;building.receiveShadow=true;group.add(building);
   }

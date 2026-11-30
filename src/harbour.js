@@ -48,7 +48,7 @@ export function constrainHarbour(p,lots){
   return p.x!==x||p.z!==z;
 }
 export function buildHarbour(group,night,roadDetail,asphalt){
-  const lots=harbourLayout(),boxes=new Map();
+  const lots=harbourLayout(),boxes=new Map(),markets=[];
   const palette={paving:0x989286,brick:0x9e6554,sand:0xc9b388,slate:0x586273,
     iron:0x334451,roof:0x526677,glass:night?0xffce89:0x73919c,stripe:0xe9dfbf,crane:0xca813d,
     cargo:0x7c4842,teal:0x447d79,bulb:0xffdf99};
@@ -82,7 +82,7 @@ export function buildHarbour(group,night,roadDetail,asphalt){
   for(const {x,z,w,d,col,row} of lots){
     put('paving',x,.10,z,w+1.6,.2,d+1.6);
     if((row===0&&col%2===1)||(row===1&&col===2)){
-      addQuayside(group,[[x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]],night);
+      markets.push([x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]);
       continue;
     }
     if(row===3){
@@ -129,7 +129,7 @@ export function buildHarbour(group,night,roadDetail,asphalt){
     const before=group.children.length;instancedBoxes(group,mat,items,120);
     for(const mesh of group.children.slice(before)){mesh.castShadow=!['stripe','glass','bulb'].includes(key);mesh.receiveShadow=true;}
   }
-  return lots;
+  addQuayside(group,markets,night);return lots;
 }
 export function drawHarbourMap(ctx,p,lots){
   const scale=.49;ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,96);ctx.scale(scale,scale);

@@ -48,3 +48,14 @@ test('a lateral impulse can overturn the car and its roof supports it at rest',(
   assert.ok(Math.abs(state.suspension.roll-Math.PI)<.02&&state.suspension.y>0);
   assert.ok(state.wheels.every(w=>w.normal===0));
 });
+
+test('the towerless arcade draws complete triangles from the shared baked geometry',()=>{
+  const [vertices,triangles,wingEnd]=JSON.parse(readFileSync(new URL('../src/assets/quayside.json',import.meta.url)));
+  const data=Buffer.from(vertices,'base64'),index=Buffer.from(triangles,'base64');
+  assert.equal(data.length%9,0);assert.equal(index.length%6,0);
+  assert.ok(wingEnd>0&&wingEnd<index.length/2);assert.equal(wingEnd%3,0);
+  const shades=new Set();
+  for(let i=0;i<data.length;i+=9)shades.add(data.readUIntBE(i+6,3));
+  assert.ok(shades.size>10);
+  for(let i=0;i<index.length;i+=2)assert.ok(index.readUInt16LE(i)<data.length/9);
+});

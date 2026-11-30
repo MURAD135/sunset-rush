@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {distribution} from './renderer-lab/timing.js';
 
-const run=promisify(execFile),out=process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
+const run=promisify(execFile),out=process.argv.includes('--night-budget')?'artifacts/v5/performance/night-budget':process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
 await mkdir(out,{recursive:true});
 const uncapped=process.argv.includes('--uncapped'),label=uncapped?'uncapped':'display';
 const args=['--use-angle=d3d11','--force_high_performance_gpu'];
@@ -61,7 +61,8 @@ try{
     return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
   });
   if(!/nvidia/i.test(adapter)||/swiftshader|warp/i.test(adapter))throw Error('Physical NVIDIA adapter required');
-  for(const [width,height] of [[1920,1080],[2560,1600],[3840,2160]])for(const quality of [4,7]){
+  const budget=process.argv.includes('--night-budget');
+  for(const [width,height] of (budget?[[1920,1080],[2560,1600]]:[[1920,1080],[2560,1600],[3840,2160]]))for(const quality of (budget?[7]:[4,7])){
     await page.setViewportSize({width,height});
     await page.evaluate(q=>{__sunset.quality(q);__sunset.restart();__sunset.step(185);__sunset.manual(false);},quality);
     await page.waitForTimeout(2200);
@@ -74,7 +75,7 @@ try{
     }
     const {sample,diagnostics,speed}=await page.evaluate(()=>({sample:window.finishSample(),diagnostics:__sunset.diagnostics(),speed:__sunset.state().speed}));
     if(sample.gpu.length<60||speed<1||diagnostics.canvas.join('x')!==[width,height].join('x'))throw Error('Invalid driving, resolution or GPU sample');
-    report.push({quality:diagnostics.quality,width,height,speed,adapter,frame:distribution(sample.frames),gpu:distribution(sample.gpu),disjoints:sample.disjoints,board});
+    report.push({quality:diagnostics.quality,width,height,speed,adapter,frame:distribution(sample.frames),gpu:distribution(sample.gpu),over60Budget:sample.frames.filter(ms=>ms>1000/60).length,worstMs:Math.max(...sample.frames),disjoints:sample.disjoints,board});
     console.log(diagnostics.quality,width,height,report.at(-1).frame.fps.toFixed(1),'GPU ms',report.at(-1).gpu.meanMs.toFixed(2));
     await writeFile(out+'/race-'+label+'.json',JSON.stringify(report,null,2));
   }

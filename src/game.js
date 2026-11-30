@@ -431,8 +431,13 @@ function presentCars(shown,dt,cameraMode){
     const p=shown[i],mesh=i===0?car:ai[i-1].m;
     mesh.position.set(p.x,p.y,p.z);mesh.rotation.order='YXZ';mesh.rotation.set(p.pitch,p.heading,p.roll);animateChassis(mesh,p,reducedEffects);
     if(i===0)mesh.visible=cameraMode!==3;
-    if(i===0&&dynamicRace&&dynamics.suspension?.overturned){mesh.userData.body.rotation.z=0;mesh.userData.wh.forEach(w=>w.position.y=.29);}
-    if(i===0&&dynamicRace&&Math.abs(Math.cos(p.roll))>.25){
+    if(i===0&&dynamicRace){
+      const shift=cars[ty].cg*Math.sin(p.roll);
+      mesh.position.x+=shift*Math.cos(p.heading);mesh.position.z-=shift*Math.sin(p.heading);
+      mesh.userData.body.rotation.z=p.steer*clamp(p.speed/55,0,1)*.025;
+      if(dynamics.suspension?.overturned)mesh.userData.wh.forEach(w=>w.position.y=.29);
+    }
+    if(i===0&&dynamicRace&&Math.cos(p.roll)>.25){
       mesh.updateMatrixWorld(true);
       const vertical=mesh.matrixWorld.elements[5];
       for(const wheel of mesh.userData.wh){

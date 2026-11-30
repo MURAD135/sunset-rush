@@ -30,10 +30,11 @@ export function installStreetLights(scene){
     }
     for(let i=0;i<2;i++){
       const site=i===0?first:second,d=i===0?d1:d2,light=lights[i];
-      light.visible=!!site&&d<900;
+      // Keep the shader light count constant as a car passes from one pool to the next.
+      light.visible=!!site;
       if(!light.visible)continue;
       light.position.set(site.x,site.y+6.4,site.z);
-      light.intensity=2.8*Math.min(1,(900-d)/400);
+      light.intensity=2.8*Math.max(0,Math.min(1,(900-d)/400));
     }
   }
   return {build,update};
