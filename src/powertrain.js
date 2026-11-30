@@ -44,6 +44,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const slipAngle=angle-Math.atan2(state.lateral+arm*state.yawRate,Math.max(2.5,speed));
     const thermal=1-Math.min(.13,Math.max(0,50-w.temp)*.0015+Math.max(0,w.temp-94)*.002);
     w.water=w.x===undefined?0:standingWater(w.x,w.z,input.rainfall);
+    if(w.water&&input.onAsphalt&&!input.onAsphalt(w.x,w.z))w.water=0;
     const wetGrip=1-.28*w.water*Math.min(1,speed/38);
     const cap=load*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
     const lateral=cap*Math.tanh(slipAngle*7.5)*Math.min(1,speed/3);
@@ -78,8 +79,9 @@ export function advanceDynamics(state,spec,speed,input,dt){
     sumX+=w.fx*Math.cos(angle)-lateral*Math.sin(angle);
     const fy=lateral*Math.cos(angle)+w.fx*Math.sin(angle);sumY+=fy;moment+=arm*fy;
   }
-  const drag=pressure*((spec.dragArea??.65)+wing*.035)+spec.mass*g*.014*Math.min(1,speed);
-  state.ax=(sumX-drag)/spec.mass-g*(state.suspension?.grade||0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
+  const grounded=wheels.some(w=>w.load>0);
+  const drag=pressure*((spec.dragArea??.65)+wing*.035)+(grounded?spec.mass*g*.014*Math.min(1,speed):0);
+  state.ax=(sumX-drag)/spec.mass-g*(grounded?state.suspension?.grade||0:0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
   state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
   if(input.assisted&&input.aids?.[2]!==false)state.yawRate*=Math.exp(-.9*dt);
   state.lateral+=(state.ay-speed*state.yawRate)*dt;

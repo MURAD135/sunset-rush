@@ -2,6 +2,7 @@ import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
 import brakes from './assets/brakes.json';
+import cabins from './assets/cabins.json';
 import {batchCar,correctColors} from './resources.js';
 
 function panelGeometry(data){
@@ -9,6 +10,20 @@ function panelGeometry(data){
   for(let i=0;i<pos.length;i++)pos[i]=data.p[i]/10000;
   for(let i=0;i<pos.length/3;i++){uv[2*i]=pos[3*i]*.45+.5;uv[2*i+1]=pos[3*i+2]*.2+.5;}
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(data.i);geo.computeVertexNormals();return geo;
+}
+const decoded=new WeakMap();
+function cabinGeometry(data){
+  let panel=decoded.get(data);
+  if(!panel){
+    const bytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0)).buffer;
+    panel={p:new Int16Array(bytes(data.xyz)),i:new Uint16Array(bytes(data.tri))};
+    decoded.set(data,panel);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from(panel.p,v=>v/10000),3));
+  geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(panel.p.length/3*2),2));
+  geo.setIndex(new T.BufferAttribute(panel.i,1));geo.computeVertexNormals();
+  return geo;
 }
 // Width, height and length of each body, followed by the greenhouse rake.
 const proportions=[
@@ -19,7 +34,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  const [width,height,length,rake]=proportions[model];
  const car=new T.Group(),body=new T.Group();car.add(body);
  const paint=new T.MeshPhysicalMaterial({color,metalness:.68,roughness:opt.fin===1?.60:opt.fin===2?.17:.25,clearcoat:opt.fin===1?0:1,clearcoatRoughness:.10,envMap:reflection,envMapIntensity:.72,side:T.DoubleSide});
- const glass=new T.MeshPhysicalMaterial({color:0x152127,metalness:.38,roughness:.11,envMap:reflection,envMapIntensity:.56,clearcoat:1,side:T.DoubleSide});
+ const glass=new T.MeshPhysicalMaterial({color:0x31464d,metalness:.09,roughness:.07,envMap:reflection,envMapIntensity:.8,clearcoat:1,side:T.DoubleSide,transparent:true,opacity:.57,depthWrite:false});
  const rubber=new T.MeshStandardMaterial({color:0x17191b,roughness:.87});
  const carbon=new T.MeshStandardMaterial({color:0x24272b,metalness:.38,roughness:.37});
  const alloy=new T.MeshStandardMaterial({color:opt.rim||0xc9ccd6,metalness:.84,roughness:.27,envMap:reflection});
@@ -38,15 +53,16 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  if(model===2){
    for(const x of [-.49,-.16,.16,.49]){mesh(new T.CylinderGeometry(.115,.115,.13,16).rotateX(Math.PI/2),carbon,x,.69,2.17);
      mesh(new T.CircleGeometry(.095,16),led,x,.69,2.25);}
-   for(const x of [-.46,.46])line([[x,1.32,-.70],[x,1.42,-.46],[x,1.42,-.08],[x,1.34,.12]],.016,carbon);
  }else if(model===6){
    const scoop=mesh(new T.SphereGeometry(1,18,9),carbon,0,.805,1.30);scoop.scale.set(.41,.11,.55);
    slab(0,.79,1.74,.63,.088,.065,lens);
  }else if(model===1||model===3){
    for(const side of [-1,1]){const inlet=mesh(new T.SphereGeometry(1,16,8),carbon,side*.998,.53,-.69);inlet.scale.set(.045,.16,.42);}
  }else if(model===7){line([[-.78,.63,2.20],[-.42,.54,2.34],[0,.51,2.39],[.42,.54,2.34],[.78,.63,2.20]],.014,led);}
+ const name=['gt','hyper','rally','berlinetta','tourer','sportback','muscle','electric'][model];
  const hull=[panels.shell,fleet.hyper,fleet.rally,fleet.berlinetta,fleet.tourer,fleet.sportback,fleet.muscle,fleet.electric][model];
- const shell=mesh(panelGeometry(hull),paint);mesh(panelGeometry(panels.canopy),glass);mesh(panelGeometry(panels.roof),paint);
+ const bodyIndices=new Uint16Array(Uint8Array.from(atob(cabins[name].bodyIndices),c=>c.charCodeAt(0)).buffer);
+ const shell=mesh(panelGeometry({p:hull.p,i:new T.BufferAttribute(bodyIndices,1)}),paint);
  mesh(panelGeometry(panels.intake),carbon);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){
@@ -54,9 +70,6 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  }
  for(const side of [-1,1]){
    const mirror=points=>points.map(([x,y,z])=>[side*x,y,z]);
-   line(mirror([[.65,.853,-1.65],[.62,1.18,-1.12],[.56,1.35,-.65],[.56,1.38,-.07],[.57,1.31,.23],[.68,.86,.85]]),.025,paint);
-   line(mirror([[.72,.845,-1.46],[.80,.844,-.65],[.80,.825,.23],[.71,.816,.86]]),.014,alloy);
-   line(mirror([[.71,1.21,-.74],[.78,.87,-.69]]),.028,carbon);
    line(mirror([[.98,.76,.83],[.991,.66,.55],[.98,.38,.36],[.979,.36,-.54],[1.005,.62,-.85],[1.02,.79,-.94]]),.009,rubber);
    slab(side*.983,.736,-.53,.028,.027,.17,carbon);
    line(mirror([[.76,.87,.53],[.89,.90,.49],[.99,.93,.40]]),.026,carbon);
@@ -98,12 +111,15 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    wheel.add(rotor);
    const torus=(r,t,m,x)=>mesh(new T.TorusGeometry(r,t,8,32).rotateY(Math.PI/2),m,side*x,0,0,wheel);
    torus(.362,.060,rubber,.073);torus(.294,.016,alloy,.125);cylinder(.069,.04,alloy,.133);
-   const spokes=[10,12,8,10,15,10,5,7][model];
+   const rim=cabinGeometry(cabins[name].rim);
+   if(side<0){
+     rim.scale(-1,1,1);const idx=Array.from(rim.index.array);
+     for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
+     rim.setIndex(idx);
+   }
+   mesh(rim,alloy,0,0,0,wheel);
    for(let bolt=0;bolt<5;bolt++){const a=bolt*Math.PI*2/5;
      const lug=mesh(new T.CylinderGeometry(.012,.012,.012,6).rotateZ(Math.PI/2),disc,side*.158,Math.sin(a)*.049,Math.cos(a)*.049,wheel);lug.castShadow=false;
-   }
-   for(let j=0;j<spokes;j++){const a=j*Math.PI*2/spokes,sign=j%2?1:-1;
-      const spoke=slab(side*.137,Math.sin(a)*.177,Math.cos(a)*.177,.030,.038,.235,alloy,wheel);spoke.rotation.x=-a+sign*.12;
    }
    slab(side*1.032,.47,z-.17,.036,.17,.086,caliper);
    batchCar(wheel);
@@ -150,7 +166,38 @@ export function buildFastback(color,opt,reflection,glow,model=0){
      geometry.computeVertexNormals();geometry.computeBoundingSphere();
    }
  }
+ const leather=new T.MeshStandardMaterial({color:[0x996447,0x534841,0x8e4134,0x9b5b3a,0xb89169,0x72747b,0x603a36,0xb8b4a5][model],roughness:.82,side:T.DoubleSide});
+ const cabinMats={roof:paint,glass,posts:carbon,seats:leather,dash:rubber,trim:alloy,led,stop:tail};
+ for(const [key,data] of Object.entries(cabins[name])){
+   if(key==='rim'||key==='bodyIndices')continue;
+   const part=mesh(cabinGeometry(data),cabinMats[key]);
+   if(key==='glass'){part.castShadow=false;part.renderOrder=1;}
+ }
  batchCar(body);
+ const paintSurface=body.children.find(part=>part.material===paint);
+ const dents=new Map();
+ function dent(strength,x=0,z=2.2){
+   if(!paintSurface||(!strength&&!dents.size))return;
+   const geometry=paintSurface.geometry,pos=geometry.attributes.position;
+   if(!strength){
+     for(const [i,xyz] of dents)pos.setXYZ(i,...xyz);
+     dents.clear();
+   }else{
+     // Store only affected vertices, with their original position for pit repairs.
+     const kx=Math.max(-.94,Math.min(.94,x)),kz=Math.max(-2.2,Math.min(2.2,z));
+     for(let i=0;i<pos.count;i++){
+       const a=pos.getX(i),b=pos.getY(i),c=pos.getZ(i);
+       if(b>.99||b<.19)continue;
+       const radius=((a-kx)/.74)**2+((c-kz)/.89)**2;
+       if(radius>=1)continue;
+       if(!dents.has(i))dents.set(i,[a,b,c]);
+       const original=dents.get(i),depth=(1-radius)**2*strength*.42;
+       const inset=(axis,value)=>Math.sign(value)*Math.max(0,Math.abs(original[axis])-Math.min(.24,Math.abs(original[axis]-value)+depth));
+       pos.setXYZ(i,Math.abs(kx)>.55?inset(0,a):a,b,Math.abs(kz)>1.4?inset(2,c):c);
+     }
+   }
+   pos.needsUpdate=true;geometry.computeVertexNormals();
+ }
  const marks=[];
  for(const side of [-1,1])for(let j=0;j<5;j++){
    const level=.48+j*.027,start=-.68+j*.065;
@@ -160,6 +207,6 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    new T.LineBasicMaterial({color:0xe0d4bf,transparent:true,opacity:0,depthWrite:false}));
  scratches.visible=false;body.add(scratches);
  car.scale.set(width,height,length);
- car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,scratches,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
+ car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,scratches,dent,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
  correctColors(car);return car;
 }

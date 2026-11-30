@@ -1,4 +1,5 @@
 // The same broad depressions drive tire contacts and the PBR water film.
+export function roadWetness(weather,surface){return surface===0?([0,.62,1][weather]||0):0;}
 export function standingWater(x,z,rainfall){
   if(!rainfall)return 0;
   const contour=Math.sin(x*.15+Math.sin(z*.075)*1.7)*.55+Math.cos(z*.19+x*.034)*.3+Math.sin(x*.43-z*.27)*.15;

@@ -23,6 +23,8 @@ export class RivalPlanner {
         // Traffic occupies the same road even when lap counters differ. Keep
         // unwrapped race progress authoritative; wrap only this local decision.
         if(Number.isFinite(loopLength)&&loopLength>0)gap-=Math.round(gap/loopLength)*loopLength;
+        const crosses=(other.lane-self.lane)*(other.lane-lane)<0;
+        if(crosses&&Math.abs(gap+(other.speed-self.speed)*.55)<8)score-=110;
         if(Math.abs(other.lane-lane)>3.1)continue;
         // Leave room for a car approaching from behind; avoid cutting across side-by-side cars.
         if(gap>-9&&gap<7)score-=100;
@@ -37,7 +39,8 @@ export class RivalPlanner {
 
 const racecraft=[
  {grip:.92,reaction:.74,pace:.98},{grip:.97,reaction:.52,pace:1.02},
- {grip:.90,reaction:.87,pace:.96},{grip:.95,reaction:.64,pace:1}
+ {grip:.90,reaction:.87,pace:.96},{grip:.95,reaction:.64,pace:1},
+ {grip:.96,reaction:.61,pace:1.01},{grip:.91,reaction:.80,pace:.99}
 ];
 // Distance-limited braking envelope across sampled bends, in metres/second.
 export function cornerEnvelope(id,speed,surface,difficulty,samples){

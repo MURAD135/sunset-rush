@@ -31,7 +31,16 @@ export class ArcadePhysics {
       body.velocity.set(Math.sin(a.heading)*a.speed,0,Math.cos(a.heading)*a.speed);body.aabbNeedsUpdate=true;
     });
     this.world.step(dt);
-    this.contacts=this.world.contacts.filter(c=>c.bi===this.player||c.bj===this.player).length;
+    this.contacts=0;this.impact=null;
+    for(const contact of this.world.contacts){
+      const first=contact.bi===this.player;
+      if(!first&&contact.bj!==this.player)continue;
+      this.contacts++;
+      const deltaV=Math.max(0,contact.multiplier*dt/this.player.mass);
+      if(this.impact&&this.impact.deltaV>=deltaV)continue;
+      const arm=first?contact.ri:contact.rj,sin=Math.sin(player.th),cos=Math.cos(player.th);
+      this.impact={deltaV,x:arm.x*cos-arm.z*sin,z:arm.x*sin+arm.z*cos};
+    }
     player.x=this.player.position.x;player.z=this.player.position.z;
     if(this.contacts)player.v=Math.min(player.v,Math.hypot(this.player.velocity.x,this.player.velocity.z));
     return this.contacts;

@@ -16,3 +16,7 @@ The garage stages ride height, spring rate, final drive and front brake bias for
 ## 5.0 preview · wet racing
 
 Added a Next-Gen asphalt and reflection pass, GPU-driven rain, windshield sweep, rotor LODs, water-dependent tire grip, axle coupling, per-car aerodynamics, torque and steering damage, repairs and acoustic changes. The wet reference scene and cockpit run on the physical adapter. The separate r187 lab exercises verified WebGL2 and WebGPU backends and validates timing samples. Phase acceptance is tracked in V5_ROADMAP.md.
+
+## 5.0 fleet, waterfront and night driving
+
+Opened the body under each of the eight Blender cabins. Exported independent assemblies with seats, glazing, structural pillars, wheel designs and lighting signatures. The garage and races use the same models and customization. Added banked wheel contacts and droop, repairable local collision dents, twin headlamps, lit streets, a paved harbour district and a separate seven-car Storm Harbour GP. The browser exercised eight swaps, an unfunded electric test drive, district travel and race grid restoration. The 1080p, 1600p and 4K engine comparison is retained in the local review.
