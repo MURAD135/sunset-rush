@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { RaceAudio, engineVoice } from '../src/audio.js';
 function context(){
   const param=()=>({value:0,setTargetAtTime(v,t,c){assert.ok(Number.isFinite(v)&&c>0);this.value=v;},setValueAtTime(v){this.value=v;},cancelScheduledValues(){},linearRampToValueAtTime(v){this.value=v;},exponentialRampToValueAtTime(v){assert.ok(v>0);this.value=v;}});
-  const node=()=>({pan:param(),gain:param(),frequency:param(),threshold:param(),ratio:param(),connect(){},disconnect(){this.disconnected=true;},start(){this.started=true;},stop(){this.stopped=true;}});
-  return {sampleRate:8000,currentTime:0,state:'running',destination:{},createStereoPanner:node,createGain:node,createDynamicsCompressor:node,createOscillator:node,createBiquadFilter:node,createBufferSource:node,createBuffer:(n,l)=>({getChannelData:()=>new Float32Array(l)}),resume:async()=>{}};
+  const node=()=>({delayTime:param(),pan:param(),gain:param(),frequency:param(),threshold:param(),ratio:param(),connect(){},disconnect(){this.disconnected=true;},start(){this.started=true;},stop(){this.stopped=true;}});
+  return {sampleRate:8000,currentTime:0,state:'running',destination:{},createDelay:node,createStereoPanner:node,createGain:node,createDynamicsCompressor:node,createOscillator:node,createBiquadFilter:node,createBufferSource:node,createBuffer:(n,l)=>({getChannelData:()=>new Float32Array(l)}),resume:async()=>{}};
 }
 test('engine voices respond to load, speed, shifts and electric selection',()=>{
   assert.ok(engineVoice(10,1).frequency>engineVoice(2,1).frequency);

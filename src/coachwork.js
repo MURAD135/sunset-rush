@@ -1,6 +1,7 @@
 import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
+import brakes from './assets/brakes.json';
 import {batchCar,correctColors} from './resources.js';
 
 function panelGeometry(data){
@@ -37,7 +38,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  if(model===2){
    for(const x of [-.49,-.16,.16,.49]){mesh(new T.CylinderGeometry(.115,.115,.13,16).rotateX(Math.PI/2),carbon,x,.69,2.17);
      mesh(new T.CircleGeometry(.095,16),led,x,.69,2.25);}
-   for(const x of [-.60,.60])line([[x,1.25,-.84],[x,1.46,-.50],[x,1.46,.14],[x,1.22,.36]],.031,carbon);
+   for(const x of [-.46,.46])line([[x,1.32,-.70],[x,1.42,-.46],[x,1.42,-.08],[x,1.34,.12]],.016,carbon);
  }else if(model===6){
    const scoop=mesh(new T.SphereGeometry(1,18,9),carbon,0,.805,1.30);scoop.scale.set(.41,.11,.55);
    slab(0,.79,1.74,.63,.088,.065,lens);
@@ -89,7 +90,12 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  for(const z of [1.40,-1.40])for(const side of [-1,1]){
    const wheel=new T.Group();wheel.rotation.order='YXZ';wheel.position.set(side*.92,.44,z);car.add(wheel);wheels.push(wheel);
    const cylinder=(r,d,m,x)=>mesh(new T.CylinderGeometry(r,r,d,32).rotateZ(Math.PI/2),m,side*x,0,0,wheel);
-   cylinder(.418,.21,rubber,0);cylinder(.306,.218,carbon,0);cylinder(.251,.023,disc,.11);
+   cylinder(.418,.21,rubber,0);cylinder(.306,.16,carbon,0);
+   const rotor=new T.LOD();rotor.position.x=side*.109;
+   for(const [geometry,distance] of [[brakes.high,0],[brakes.low,9]]){
+     const plate=new T.Mesh(panelGeometry(geometry),disc);plate.receiveShadow=true;rotor.addLevel(plate,distance);
+   }
+   wheel.add(rotor);
    const torus=(r,t,m,x)=>mesh(new T.TorusGeometry(r,t,8,32).rotateY(Math.PI/2),m,side*x,0,0,wheel);
    torus(.362,.060,rubber,.073);torus(.294,.016,alloy,.125);cylinder(.069,.04,alloy,.133);
    const spokes=[10,12,8,10,15,10,5,7][model];
@@ -145,7 +151,15 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    }
  }
  batchCar(body);
+ const marks=[];
+ for(const side of [-1,1])for(let j=0;j<5;j++){
+   const level=.48+j*.027,start=-.68+j*.065;
+   marks.push(side*1.006,level,start,side*1.006,level+.025,start+.33);
+ }
+ const scratches=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(marks,3)),
+   new T.LineBasicMaterial({color:0xe0d4bf,transparent:true,opacity:0,depthWrite:false}));
+ scratches.visible=false;body.add(scratches);
  car.scale.set(width,height,length);
- car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
+ car.userData={bm:paint,wh:wheels,fl:flares,tl:tail,tls:tails,bs:beams,body,scratches,width:2.08,shape:{height:.52,cabin:.55,length:2.45,center:-.32}};
  correctColors(car);return car;
 }

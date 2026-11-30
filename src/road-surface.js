@@ -14,7 +14,8 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
   let force=0,pitchMoment=0,rollMoment=0,frontHeight=0,rearHeight=0;
   for(let i=0;i<4;i++){
     const f=i<2,arm=f?front:-rear,side=i%2===0?-half:half,w=state.wheels[i];
-    const h=height(x+arm*sn+side*cs,z+arm*cs-side*sn);
+    w.x=x+arm*sn+side*cs;w.z=z+arm*cs-side*sn;
+    const h=height(w.x,w.z);
     const deflection=h-(s.y+s.pitch*arm+s.roll*side);
     const velocity=s.vy+s.vp*arm+s.vr*side;
     const rest=spec.mass*9.81*(f?spec.frontWeight:1-spec.frontWeight)*.5;

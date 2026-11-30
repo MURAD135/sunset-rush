@@ -1,3 +1,4 @@
+import {standingWater} from './wet-road.js';
 const g=9.81, radius=.335, ratios=[3.45,2.18,1.58,1.22,1,.81], finalDrive=3.62;
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function createDynamics(){
@@ -10,8 +11,7 @@ export function engineTorque(spec,rpm){
   if(spec.drive==='AWD'&&spec.redline>10000)return spec.torque*Math.min(1,.37/Math.max(.01,n));
   return spec.torque*(.62+.40*Math.sin(Math.PI*n*.96)-.12*n*n);
 }
-// Four contact patches on a planar chassis. Each uses a friction circle. Body
-// load transfer and travel are approximations on a flat road, in SI units.
+// Resolve longitudinal and lateral forces against the four sprung contacts.
 export function advanceDynamics(state,spec,speed,input,dt){
   const {wheels}=state,ev=spec.redline>10000,split=spec.drive==='AWD'?.5:spec.drive==='FWD'?1:0;
   const wheelSpeed=(wheels[0].omega+wheels[1].omega)*.5*split+(wheels[2].omega+wheels[3].omega)*.5*(1-split);
@@ -24,22 +24,31 @@ export function advanceDynamics(state,spec,speed,input,dt){
     ratio=ratios[state.gear-1]*(input.finalDrive??finalDrive);
   }
   if(input.reverse)ratio=ev?8.4:3.16*finalDrive;
-  const steer=input.steer*.48/(1+speed*.042);
+  const steer=input.steer*(1-.16*(input.damage||0))*.48/(1+speed*.042);
   const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
-  const frontLoad=limit(spec.mass*(g*spec.frontWeight-state.ax*.49/spec.wheelbase),spec.mass*g*.2,spec.mass*g*.8);
+  const cg=(spec.cg??.49)+(input.rideHeight||0);
+  const pressure=.5*1.225*speed*speed,wing=input.wing||0;
+  const downforce=pressure*((spec.downforceArea??.2)+wing*.12);
+  const frontLoad=limit(spec.mass*(g*spec.frontWeight-state.ax*cg/spec.wheelbase),spec.mass*g*.2,spec.mass*g*.8);
+  // Equal and opposite clutch bias conserves axle torque and resists wheel spin.
+  const bias=(left,right)=>limit((right.omega-left.omega)*2.8,-spec.torque*.16,spec.torque*.16);
+  const locking=[bias(wheels[0],wheels[1])*split,bias(wheels[2],wheels[3])*(1-split)];
   let sumX=0,sumY=0,moment=0;
   for(let i=0;i<4;i++){
     const w=wheels[i],isFront=i<2,side=i%2===0?-1:1,arm=isFront?front:-rear;
     const staticWeight=spec.mass*g*(isFront?spec.frontWeight:1-spec.frontWeight)*.5;
     const normal=w.normal??staticWeight;
-    const load=normal<=0?0:Math.max(0,normal-staticWeight+(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*.49/3.2);
+    const aero=downforce*(isFront?.42:.58)*.5;
+    const load=normal<=0?0:Math.max(0,normal-staticWeight+(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*cg/3.2+aero);
     const angle=isFront?steer:0;
     const slipAngle=angle-Math.atan2(state.lateral+arm*state.yawRate,Math.max(2.5,speed));
     const thermal=1-Math.min(.13,Math.max(0,50-w.temp)*.0015+Math.max(0,w.temp-94)*.002);
-    const cap=load*input.grip*thermal*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
+    w.water=w.x===undefined?0:standingWater(w.x,w.z,input.rainfall);
+    const wetGrip=1-.28*w.water*Math.min(1,speed/38);
+    const cap=load*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
     const lateral=cap*Math.tanh(slipAngle*7.5)*Math.min(1,speed/3);
     const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
-    let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine);
+    let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine)*(1-.25*(input.damage||0));
     if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;
     // Closed throttle back-drives the motor through the engaged gear.
     if(!state.shiftTime && wheelSpeed>3){
@@ -47,6 +56,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
       driveTorque-=dragTorque*ratio*(isFront?split:1-split)*.5*(1-input.gas);
     }
     driveTorque*=1-(input.clutch||0);
+    driveTorque-=side*locking[isFront?0:1];
     driveTorque+=input.boost*spec.mass*2.4*radius;
     let totalFx=0;
     // Integrate wheel inertia faster than the chassis to resolve low-speed slip.
@@ -68,7 +78,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
     sumX+=w.fx*Math.cos(angle)-lateral*Math.sin(angle);
     const fy=lateral*Math.cos(angle)+w.fx*Math.sin(angle);sumY+=fy;moment+=arm*fy;
   }
-  const drag=.40*speed*speed+spec.mass*g*.014*Math.min(1,speed);
+  const drag=pressure*((spec.dragArea??.65)+wing*.035)+spec.mass*g*.014*Math.min(1,speed);
   state.ax=(sumX-drag)/spec.mass-g*(state.suspension?.grade||0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
   state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
   if(input.assisted&&input.aids?.[2]!==false)state.yawRate*=Math.exp(-.9*dt);

@@ -12,3 +12,7 @@
 ## 4.1 workshop and fleet checkpoint
 
 The garage stages ride height, spring rate, final drive and front brake bias for loaner drives. Wheel and pedal calibration, three linked cups, tire temperature and wear, engine load audio, a depth-aware photo studio and per-model cabin fitting are playable. The menu, HTML metadata and portable package credit Murad Adnan Khayoon. The unit suite passed 78 checks. Browser tests exercised photo export, wallet isolation, championship persistence, all eight cars, three Simcade laps and audio signal output.
+
+## 5.0 preview · wet racing
+
+Added a Next-Gen asphalt and reflection pass, GPU-driven rain, windshield sweep, rotor LODs, water-dependent tire grip, axle coupling, per-car aerodynamics, torque and steering damage, repairs and acoustic changes. The wet reference scene and cockpit run on the physical adapter. The separate r187 lab exercises verified WebGL2 and WebGPU backends and validates timing samples. Phase acceptance is tracked in V5_ROADMAP.md.

@@ -7,7 +7,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}}),external=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
- await page.context().setOffline(true);await page.goto(pathToFileURL(resolve('artifacts/review/Sunset-Rush-4.1.html')).href);
+ await page.context().setOffline(true);await page.goto(pathToFileURL(resolve('artifacts/review/Sunset-Rush-5.0-preview.html')).href);
  const byline=page.locator('.developer-credit');
  assert.equal(await page.locator('meta[name=author]').getAttribute('content'),'Murad Adnan Khayoon');
  assert.equal(await byline.locator('bdi').innerText(),'Murad Adnan Khayoon');

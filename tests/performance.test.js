@@ -24,8 +24,8 @@ test('hysteresis rejects alternating borderline frames and ignores a suspended t
   controller.targetFps=30;controller.reset();for(let i=0;i<600;i++)controller.update(29,1/30);assert.equal(controller.scale,1);
 });
 test('quality presets retain saved IDs and offer all eight menu choices',()=>{
-  assert.deepEqual(QUALITY.map(q=>q.name),['High','Medium','Low','Ultra','Extreme','Custom','Cinematic']);
-  assert.deepEqual(QUALITY_MENU,[null,2,1,0,3,4,5,6]);assert.equal(QUALITY[2].shadow,0);assert.ok(QUALITY[3].shadow>QUALITY[0].shadow);
+  assert.deepEqual(QUALITY.map(q=>q.name),['High','Medium','Low','Ultra','Extreme','Custom','Cinematic','Next-Gen']);
+  assert.deepEqual(QUALITY_MENU,[null,2,1,0,3,4,5,6,7]);assert.equal(QUALITY[2].shadow,0);assert.ok(QUALITY[7].rain>QUALITY[6].rain);assert.ok(QUALITY[3].shadow>QUALITY[0].shadow);
 });
 test('intentional 30 Hz menu pacing does not reduce resolution for a saved 60 FPS race target',()=>{
  const resolution=new DynamicResolution(60);for(let i=0;i<600;i++)resolution.update(1000/30,1/30,30);assert.equal(resolution.scale,1);assert.equal(resolution.targetFps,60);

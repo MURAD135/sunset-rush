@@ -33,6 +33,6 @@ export function photoMode(renderer,scene,panel){
     previousExposure=renderer.toneMappingExposure;heading=car.rotation.y;center.copy(car.position);center.y+=.6;
     panel.hidden=false;
   },close(){renderer.toneMappingExposure=previousExposure;panel.hidden=true;target.dispose();},save(){
-    render();renderer.domElement.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Sunset-Rush-4.1.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);});
+    render();renderer.domElement.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Sunset-Rush-5.0-preview.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);});
   }};
 }

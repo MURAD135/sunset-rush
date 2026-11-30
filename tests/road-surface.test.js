@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import {contactFrame,roadHeight} from '../src/road-surface.js';
 import {createDynamics} from '../src/powertrain.js';
 import {cars} from '../src/catalogue.js';
+import {standingWater} from '../src/wet-road.js';
+import {advanceDynamics} from '../src/powertrain.js';
+test('standing water reduces tire force locally and a wing adds grounded load',()=>{
+  function sample(x,z,wing=0){
+    const state=createDynamics();state.wheels.forEach(w=>{w.x=x;w.z=z;w.omega=45/.335;});
+    advanceDynamics(state,cars[0],40,{steer:.6,gas:0,brake:0,handbrake:0,boost:0,grip:1,engine:0,manual:true,rainfall:1,wing},1/60);
+    return state.wheels[0];
+  }
+  assert.equal(standingWater(8,0,0),0);
+  const puddle=sample(8,0),dry=sample(-8,0);
+  assert.ok(puddle.water>.95&&dry.water===0);assert.ok(puddle.fy<dry.fy);
+  assert.ok(sample(-8,0,2).load>dry.load);
+});
 test('four suspension mounts settle to a banked climb and lose load over a drop',()=>{
  const state=createDynamics(),spec=cars[0],surface=(x,z)=>2+.06*x+.14*z;
  for(let i=0;i<360;i++)contactFrame(state,spec,0,0,0,surface,1/60);

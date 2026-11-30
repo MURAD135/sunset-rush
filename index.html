@@ -41,13 +41,13 @@
 <div class="ui mid" id="end" hidden><div class="p"><h2 id="eT"></h2><p id="eS"></p><table id="resultsTable" aria-label="Race results"></table><div class="row"><button class="go" id="again">سباق جديد</button><button id="watchReplay" hidden>إعادة العرض</button><button id="shr">مشاركة</button><button id="toG">المرآب</button></div></div></div>
 
 <div class="scr" id="menu" hidden>
-  <header class="menu-header"><div class="wordmark"><i>SR</i><span>SUNSET RUSH<small>COASTAL RACING CLUB</small></span></div><span class="edition">4.1 <b> / </b> GOLDEN COAST</span></header>
+  <header class="menu-header"><div class="wordmark"><i>SR</i><span>SUNSET RUSH<small>COASTAL RACING CLUB</small></span></div><span class="edition">5.0 Preview <b> / </b> GOLDEN COAST</span></header>
   <div class="hero"><h1>Sunset<br><em>Rush.</em></h1><p>موسم الساحل</p>
     <div class="developer-credit"><span>تطوير اللعبة</span> <bdi dir="ltr">Murad Adnan Khayoon</bdi></div>
     <div class="mb"><button class="go" id="mPlay">العب الآن <span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 19L19 5M5 5H19V19" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></button><button class="gh" id="mGar">المرآب والتخصيص</button></div>
     <div class="menu-links"><button id="mEvents">روزنامة السباقات</button><button id="mDay">تحدي اليوم · عملات ×2</button><button id="mAch">الإنجازات</button><button id="mSet">الإعدادات</button><button id="mHow">طريقة اللعب</button></div>
   </div>
-  <footer class="menu-footer"><span><i class="status-dot"></i> COASTAL ARCADE RACING</span><div class="lvb"><span id="lv"></span><i id="lvi"></i></div><span>4.1</span></footer>
+  <footer class="menu-footer"><span><i class="status-dot"></i> COASTAL ARCADE RACING</span><div class="lvb"><span id="lv"></span><i id="lvi"></i></div><span>5.0 Preview</span></footer>
 </div>
 <div class="sheet" id="sEvents" hidden><div class="p calendar"><h3>روزنامة السباقات</h3>
 <section><h4>كأس الساحل</h4><p>ثلاث جولات، لفتان في كل جولة</p><p id="cupStatus"></p><button class="go" id="cupStart">الجولة التالية</button><button id="alpineCup"></button><button id="enduranceCup"></button></section>
@@ -63,6 +63,7 @@
 <div class="rw2"><span>مساعدات القيادة</span><button aria-label="ABS / TC / ESC" id="driveAssist" class="tg" role="switch"></button></div>
 <details id="wheelSettings"><summary>معايرة المقود · Wheel calibration</summary><select aria-label="Wheel"></select><button>تحديث · Refresh</button><output></output><button>تسجيل · Capture</button><button>تخطّي · Skip</button><button>مسح · Clear</button><label>Dead zone <input type="range" min="0" max=".35" step=".01"></label></details>
 <div class="rw2"><span>ABS / TC / ESC</span><div id="individualAssists"><label><input type="checkbox">ABS</label><label><input type="checkbox">TC</label><label><input type="checkbox">ESC</label></div></div>
+<div class="rw2"><span>أضرار التصادم</span><button aria-label="Collision damage" id="collisionDamage" class="tg" role="switch"></button></div>
 <div class="rw2"><span>قياس قوى العجلات</span><button aria-label="Telemetry" id="telemetry" class="tg" role="switch"></button></div>
 <div class="rw2"><span>حساسية التوجيه</span><div class="seg" id="ss"></div></div>
 <div class="rw2"><span>اهتزاز الكاميرا</span><div class="seg" id="cameraShake" role="group" aria-label="Camera shake"></div></div>
@@ -80,7 +81,7 @@
 <div id="saveNotice" role="alert" hidden></div><div id="pp"></div><div id="fp" hidden></div>
 <div class="sheet" id="sAch" hidden><div class="p"><h3>الإنجازات</h3><div class="s" style="margin-top:6px"><b>مهام اليوم</b></div><div id="msn"></div><div id="stg" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0"></div><div id="acl"></div><h4>آخر السباقات</h4><div id="recentRaces"></div><button class="go" id="cA" style="margin-top:14px">حسنًا</button></div></div>
 <div class="sheet" id="sHow" hidden><div class="p"><h3>طريقة اللعب</h3><ol class="hw"><li>اضغط «تسريع» وحرّك السيارة بأزرار اليسار واليمين.</li><li>زر النيترو يعطيك دفعة سرعة، ويتعبّأ بالانجراف وبالمرور على المربعات الزرقاء.</li><li>على الحلبة الطويلة اختر طريق النفق المختصر أو الطريق الخارجي.</li><li>المطر والوحل يقللان التماسك، فخفّف السرعة قبل المنعطفات.</li><li>اكسب العملات من كل سباق وطوّر سيارتك في الورشة.</li></ol><button class="go" id="cH">فهمت</button></div></div>
-<div class="sheet c" id="pz" hidden><div class="p"><h3>إيقاف مؤقت</h3><button class="go" id="pzR">متابعة</button><button class="gh2" id="racePhoto">تصوير / Photo</button><button class="gh2" id="pzRecover">إعادة السيارة للطريق</button><button class="gh2" id="pzA">إعادة السباق</button><button class="gh2" id="pzG">المرآب</button></div></div>
+<div class="sheet c" id="pz" hidden><div class="p"><h3>إيقاف مؤقت</h3><button class="go" id="pzR">متابعة</button><button class="gh2" id="racePhoto">تصوير / Photo</button><button class="gh2" id="pitRepair" hidden>إصلاح عند التوقف</button><button class="gh2" id="pzRecover">إعادة السيارة للطريق</button><button class="gh2" id="pzA">إعادة السباق</button><button class="gh2" id="pzG">المرآب</button></div></div>
 <script type="module" src="/src/game.js"></script>
 </body>
 </html>

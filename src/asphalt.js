@@ -1,9 +1,9 @@
 import * as T from 'three';
 
-export function createAsphalt(){
+export function createAsphalt(width=2048){
   // One lane-width texture. Longitudinal joints, rubber and aggregate use
   // separate spatial scales so the surface still reads at a shallow angle.
-  const w=2048,h=512,canvas=document.createElement('canvas');
+  const w=width,h=width/4,canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
   let seed=4937;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

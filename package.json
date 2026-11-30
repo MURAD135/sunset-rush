@@ -1,7 +1,7 @@
 {
   "name": "sunset-rush",
   "author": "Murad Adnan Khayoon",
-  "version": "4.1.0-dev.1",
+  "version": "5.0.0-dev.1",
   "private": true,
   "type": "module",
   "scripts": {

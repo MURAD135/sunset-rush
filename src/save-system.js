@@ -31,14 +31,14 @@ export function normalizeValue(key,raw){
     if(object(v.bt))for(const [k,t] of Object.entries(v.bt))if(/^(?:[0-9]|10)(?::sport|:simcade)?$/.test(k)&&Number.isFinite(t)&&t>0)out.bt[k]=num(t,0,86400);
     const d=v.dm;if(object(d)&&typeof d.d==='string'&&d.d.length<65&&Number.isFinite(Date.parse(d.d))&&Array.isArray(d.ids)&&d.ids.length===3&&ids(d.ids,0,5).length===3&&Array.isArray(d.b)&&d.b.length===6&&Array.isArray(d.cl)&&d.cl.length===3)out.dm={d:d.d,b:d.b.map(n=>num(n)),ids:d.ids,cl:d.cl.map(n=>n===1?1:0)};
   }else if(key==='sunset-q'){
-    if(!Array.isArray(v)||!Number.isInteger(v[0])||v[0]<0||v[0]>7)throw Error('Invalid quality');out=[v[0],...v.slice(1,4).map(n=>n?1:0)];while(out.length<4)out.push(0);
+    if(!Array.isArray(v)||!Number.isInteger(v[0])||v[0]<0||v[0]>8)throw Error('Invalid quality');out=[v[0],...v.slice(1,4).map(n=>n?1:0)];while(out.length<4)out.push(0);
   }else if(key==='sunset-mix'){
     if(!object(v))throw Error('Invalid mixer');out={engine:num(v.engine,0,1),road:num(v.road,0,1),effects:num(v.effects,0,1)};
   }else if(key==='sunset-custom'){
     if(!object(v))throw Error('Invalid custom quality');out={dpr:[.75,1,1.5,2].includes(v.dpr)?v.dpr:1.5,shadow:[0,512,1024,2048,3072].includes(v.shadow)?v.shadow:1024,lod:[35,85,180].includes(v.lod)?v.lod:85};
   }else if(key==='sunset-driving'){
     if(!object(v))throw Error('Invalid driving options');out={simcade:!!v.simcade,manual:!!v.manual,assisted:v.assisted!==false,telemetry:!!v.telemetry};
-    if(v.setups)out.setups=normalizeSetups(v.setups);if(v.wheel)out.wheel=normalizeWheel(v.wheel);if(Array.isArray(v.aids))out.aids=[0,1,2].map(i=>v.aids[i]!==false);
+    if(v.damage)out.damage=true;if(v.setups)out.setups=normalizeSetups(v.setups);if(v.wheel)out.wheel=normalizeWheel(v.wheel);if(Array.isArray(v.aids))out.aids=[0,1,2].map(i=>v.aids[i]!==false);
   }else if(key==='sunset-graphics'){
     if(!object(v))throw Error('Invalid graphics');out={reduced:!!v.reduced,dynamic:v.dynamic!==false,target:[30,60,120].includes(v.target)?v.target:60};
   }else if(key==='sunset-preferences'){

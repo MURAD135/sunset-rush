@@ -26,13 +26,19 @@ export class RaceAudio {
     const noiseBand=(type,freq)=>{const filter=make('createBiquadFilter'),gain=make('createGain');filter.type=type;filter.frequency.value=freq;gain.gain.value=0;noise.connect(filter);filter.connect(gain);gain.connect(this.master);return gain;};
     this.skid=noiseBand('bandpass',1800);this.rain=noiseBand('highpass',2400);noise.start();this.sources.push(noise);
     this.wind=noiseBand('lowpass',750);
+    this.roadBed=noiseBand('bandpass',680);
+    const echo=make('createDelay'),absorption=make('createBiquadFilter');
+    echo.delayTime.value=.115;absorption.type='lowpass';absorption.frequency.value=1900;
+    this.echoGain=make('createGain');this.echoGain.gain.value=0;
+    this.engine.gain.connect(echo);this.harmonic.gain.connect(echo);
+    echo.connect(absorption);absorption.connect(this.echoGain);this.echoGain.connect(this.master);
     this.rival=voice('triangle','lowpass');this.pan=make('createStereoPanner');
     this.rival.gain.disconnect();this.rival.gain.connect(this.pan);this.pan.connect(this.master);
     this.lastGear=0;this.effectsVolume=.8;
     this.cues=[voice('sine'),voice('sine')];
   }
   target(param,value,time=.06){param.setTargetAtTime(value,this.context.currentTime,time);}
-  update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
+  update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,interior=false,tunnel=false,surface=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
     const v=engineVoice(speed,throttle,car);
     this.effectsVolume=mixer.effects;
     if(rpm){const cylinders=[6,10,4,8,12,5,8,1][car];v.frequency=v.electric?85+rpm*.039:rpm*cylinders/120;v.cutoff=300+rpm*.17+throttle*550+load*420;}
@@ -43,9 +49,13 @@ export class RaceAudio {
     this.target(this.pan.pan,nearest?.pan||0);this.target(this.wind.gain,mixer.road*.035*clamp(speed/55,0,1)**2);
     this.target(this.master.gain,active&&!muted?.7:0,.025);
     this.target(this.engine.source.frequency,v.frequency);this.target(this.harmonic.source.frequency,v.frequency*(v.electric?2: .5));
-    this.target(this.engine.filter.frequency,v.cutoff);this.target(this.engine.gain.gain,mixer.engine*(v.electric?.008:v.gain));
+    this.target(this.echoGain.gain,tunnel?(interior?.19:.38):0,.12);
+    this.target(this.roadBed.gain,[.009,.037,.021][surface]*mixer.road*clamp(speed/35,0,1)*(interior?.57:1));
+    this.target(this.engine.filter.frequency,v.cutoff*(interior?.63:1));this.target(this.engine.gain.gain,mixer.engine*(v.electric?.008:v.gain));
     this.target(this.harmonic.gain.gain,mixer.engine*(v.electric?.025:v.gain*(.25+.24*load)));
-    this.target(this.boost.source.frequency,170+speed*3+load*50);this.target(this.boost.gain.gain,nitro?.018*mixer.effects:0);
+    const turbo=(car===2||car===5)&&rpm>2200?load*throttle:0;
+    this.target(this.boost.source.frequency,nitro?170+speed*3+load*50:590+turbo*720);
+    this.target(this.boost.gain.gain,nitro?.018*mixer.effects:turbo*.008*mixer.engine);
     this.target(this.skid.gain,clamp(drift,0,1)*clamp(speed/35,0,1)*.065*mixer.road);this.target(this.rain.gain,weather*.025*mixer.road);
   }
   cue(frequency,duration,type='sine',volume=.1){

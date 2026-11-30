@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeWindscreen} from './windscreen.js';
 
 export function makeCockpit(){
  const group=new T.Group(),trim=new T.MeshStandardMaterial({color:0x1b2023,roughness:.78}),rim=new T.MeshStandardMaterial({color:0x0a0c0e,roughness:.64});
@@ -21,7 +22,9 @@ export function makeCockpit(){
    const needle=new T.Mesh(new T.BoxGeometry(.003,.037,.003),new T.MeshBasicMaterial({color:0xfaaa55}));
    needle.position.y=.018;pivot.add(needle);needles.push(pivot);
  }
- group.userData.update=(steer,speedRatio,rpmRatio)=>{
+ const screen=makeWindscreen();group.add(screen.group);
+ group.userData.update=(steer,speedRatio,rpmRatio,weather=0,time=0)=>{
+   screen.update(weather,time);
    wheel.rotation.z=-steer*.8;
    [speedRatio,rpmRatio].forEach((ratio,i)=>needles[i].rotation.z=2.27-4.54*Math.max(0,Math.min(ratio,1)));
  };

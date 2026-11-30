@@ -2,9 +2,9 @@
 
 Game developed by **Murad Adnan Khayoon** (MURAD135). طوّر اللعبة **Murad Adnan Khayoon**. Asset and library credits are listed in [ASSET_LICENSES.md](ASSET_LICENSES.md).
 
-**Sunset Rush 4.0 RC1** is the local review build of the eight-car racer. Drive the Blender GT around Golden Coast, choose Classic, Sport or Simcade handling, or enter the three-round Coastal Cup. The garage lets you inspect and drive a locked car or upgrade on any balance. Buying requires a separate action.
+**Sunset Rush 5.0 Preview** builds on the eight-car 4.1 racer. Select Next-Gen, choose Rain or Storm in the garage and drive Golden Coast in Simcade. Puddles reflect nearby scenery and affect individual tires. The garage offers free loaner drives and separate purchases. Career progress carries across the Coastal, Alpine and Endurance championships.
 
-**للتشغيل على Windows** فك ضغط الحزمة وافتح `Sunset-Rush-4.html`. من المرآب يمكنك تجربة أي سيارة قبل شرائها. يمكنك نقل تقدمك بتصدير الحفظ من إعدادات النسخة القديمة واستيراده في الجديدة.
+**للتشغيل على Windows** فك ضغط الحزمة وشغّل `Play Sunset Rush 5.0-preview.cmd`. من المرآب يمكنك تجربة أي سيارة قبل شرائها. يمكنك نقل تقدمك بتصدير الحفظ من إعدادات النسخة القديمة واستيراده في الجديدة.
 
 [Draft PR #4](https://github.com/MURAD135/sunset-rush/pull/4) · [Roadmap](V4_ROADMAP.md) · [Screenshots](VISUAL_COMPARISON.md) · [Known issues](KNOWN_ISSUES.md) · [Previous 3.0 review](docs/v3/REVIEW_GUIDE.md)
 
