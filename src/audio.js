@@ -28,7 +28,7 @@ export class RaceAudio {
     const noiseBand=(type,freq)=>{const filter=make('createBiquadFilter'),gain=make('createGain');filter.type=type;filter.frequency.value=freq;gain.gain.value=0;noise.connect(filter);filter.connect(gain);gain.connect(this.master);return gain;};
     this.skid=noiseBand('bandpass',1800);this.rain=noiseBand('highpass',2400);noise.start();this.sources.push(noise);
     this.wind=noiseBand('lowpass',750);
-    this.roadBed=noiseBand('bandpass',680);
+    this.roadBed=noiseBand('bandpass',680);this.impactBed=noiseBand('lowpass',185);
     const echo=make('createDelay'),absorption=make('createBiquadFilter');
     echo.delayTime.value=.115;absorption.type='lowpass';absorption.frequency.value=1900;
     this.echoGain=make('createGain');this.echoGain.gain.value=0;
@@ -63,6 +63,13 @@ export class RaceAudio {
     this.target(this.boost.source.frequency,nitro?170+speed*3+load*50:590+turbo*720);
     this.target(this.boost.gain.gain,nitro?.018*mixer.effects:turbo*.008*mixer.engine);
     this.target(this.skid.gain,clamp(drift,0,1)*clamp(speed/35,0,1)*.065*mixer.road);this.target(this.rain.gain,weather*.025*mixer.road);
+  }
+  impact(speed,interior){
+    if(speed<=4)return;
+    const t=this.context.currentTime,g=this.impactBed.gain;
+    g.cancelScheduledValues(t);g.setValueAtTime(.0001,t);
+    g.linearRampToValueAtTime(Math.max(.00011,this.effectsVolume*clamp(speed/42,0,1)*(interior?.15:.21)),t+.007);
+    g.exponentialRampToValueAtTime(.0001,t+(interior?.23:.14));
   }
   cue(frequency,duration,type='sine',volume=.1){
     const v=this.cues[this.cueIndex++%2],t=this.context.currentTime;

@@ -14,7 +14,7 @@ export function normalizeEvents(data={}){
   const result={places,records};
   if(data.series){
     result.series={};
-    for(const key of Object.keys(seriesRules).filter(k=>k!=='coast'&&(k!=='storm'||data.series.storm))){
+    for(const key of Object.keys(seriesRules).filter(k=>k!=='coast'&&(['alpine','endurance'].includes(k)||Object.hasOwn(data.series,k)))){
       const p=data.series[key]||[];
       if(!Array.isArray(p)||p.length>3||p.some(v=>!Number.isInteger(v)||v<1||v>(seriesRules[key].grid||5)))throw Error('Invalid series standings');
       result.series[key]=[...p];
@@ -37,6 +37,7 @@ export function recordSolo(progress,kind,track,value){
 
 export const seriesRules={
  coast:{tracks:cupTracks,laps:2},
+ highlands:{tracks:[5,6,9],laps:3,weather:[0,1,2],grid:7,difficulty:1,name:'رالي المرتفعات'},
  storm:{tracks:[10,7,8],laps:2,weather:[1,2,2],grid:7,name:'Storm Harbour GP'},
  alpine:{tracks:[2,6,9],laps:3,difficulty:1,previous:'coast',name:'Alpine Trophy'},
  endurance:{tracks:[4,8,10],laps:5,difficulty:2,previous:'alpine',name:'Endurance Masters'}

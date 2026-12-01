@@ -10,15 +10,25 @@ const edgeX=blocksX*pitchX/2,edgeZ=blocksZ*pitchZ/2;
 export const harbourSpawn=[-pitchX,-pitchZ,Math.PI/2];
 // Shuttle routes follow the street grid. Each corner has a circular turning
 // radius and arc-length parameterization so traffic keeps its road speed.
+// Limit speed for a leader, and yield to traffic approaching from the right.
+function laneSpeed(self,other,limit){
+  const sn=Math.sin(self.heading),cs=Math.cos(self.heading),dx=other.x-self.x,dz=other.z-self.z;
+  const ahead=dx*sn+dz*cs,right=dx*cs-dz*sn;
+  if(ahead>0&&ahead<20&&Math.abs(right)<2.4)return Math.min(limit,Math.max(0,(ahead-5)*.7));
+  if(right<1||right>22||ahead<1||ahead>22||other.speed<.6)return limit;
+  const across=Math.sin(other.heading-self.heading)*other.speed;
+  if(across>=-.65)return limit;
+  const eta=right/-across,arrival=ahead/Math.max(2,self.speed);
+  return eta<3&&Math.abs(eta-arrival)<1.4?Math.min(limit,Math.max(0,(ahead-5)*.4)):limit;
+}
 export function harbourTraffic(){
   const make=(x,z,w,d,offset,speed)=>{
     const r=5,s=w-2*r,t=d-2*r,a=r*Math.PI/2;
     const lengths=[s,a,t,a,s,a,t,a],loop=2*(s+t)+4*a;
     let distance=offset;
-    return {x:0,z:0,heading:0,speed:0,height:0,update(dt,player){
-      const dx=player.x-this.x,dz=player.z-this.z,sn=Math.sin(this.heading),cs=Math.cos(this.heading);
-      const ahead=dx*sn+dz*cs,lane=dx*cs-dz*sn;
-      const target=ahead>0&&ahead<16&&Math.abs(lane)<2.3?Math.max(0,(ahead-6)*.6):speed;
+    return {x:0,z:0,heading:0,speed:0,height:0,update(dt,player,neighbors=[]){
+      let target=laneSpeed(this,player,speed);
+      for(const other of neighbors)if(other!==this)target=laneSpeed(this,other,target);
       this.speed+=Math.max(-6*dt,Math.min(2*dt,target-this.speed));distance=(distance+this.speed*dt)%loop;
       let u=distance,i=0;while(i<7&&u>=lengths[i])u-=lengths[i++];
       const corners=[[x+w-r,z+r],[x+w-r,z+d-r],[x+r,z+d-r],[x+r,z+r]];
@@ -34,14 +44,17 @@ export function harbourLayout(){
   const lots=[];
   for(let row=0;row<blocksZ;row++)for(let col=0;col<blocksX;col++){
     const x=(col+.5)*pitchX-edgeX,z=(row+.5)*pitchZ-edgeZ;
-    lots.push({x,z,w:pitchX-20,d:pitchZ-19,row,col});
+    const w=pitchX-20,d=pitchZ-19;
+    const passage=row===2&&(col===2||col===4);
+    const footprints=passage?[-1,1].map(side=>({x:x+side*15,z,w:14,d})):null;
+    lots.push({x,z,w,d,row,col,footprints});
   }
   return lots;
 }
 export function constrainHarbour(p,lots){
   const x=p.x,z=p.z;
   p.x=Math.max(-edgeX-8,Math.min(edgeX+8,x));p.z=Math.max(-edgeZ-8,Math.min(edgeZ+8,z));
-  for(const b of lots){
+  for(const lot of lots)for(const b of lot.footprints||[lot]){
     const dx=p.x-b.x,dz=p.z-b.z,ox=b.w/2+1.1-Math.abs(dx),oz=b.d/2+1.1-Math.abs(dz);
     if(ox<=0||oz<=0)continue;
     if(ox<oz)p.x+=(dx<0?-1:1)*ox;else p.z+=(dz<0?-1:1)*oz;
@@ -80,7 +93,12 @@ export function buildHarbour(group,night,roadDetail,asphalt){
       put('iron',x+4,3,z,.065,6.8,.065);
     }
   }
-  for(const {x,z,w,d,col,row} of lots){
+  for(const {x,z,w,d,col,row,footprints} of lots){
+    if(footprints){
+      for(const site of footprints){put('paving',site.x,.09,z,site.w,.18,d);sites.works.push([site.x,.18,z,Math.PI/2,1.32]);}
+      for(const side of [-1,1])for(let y=-12;y<=12;y+=5)put('stripe',x+side*6,.02,z+y,.15,.023,2.7);
+      continue;
+    }
     put('paving',x,.10,z,w+1.6,.2,d+1.6);
     if((row===0&&col%2===1)||(row===1&&col===2)){
       markets.push([x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]);
@@ -139,7 +157,7 @@ export function buildHarbour(group,night,roadDetail,asphalt){
 export function drawHarbourMap(ctx,p,lots){
   const scale=84/(Math.max(edgeX,edgeZ)+9);ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,96);ctx.scale(scale,scale);
   ctx.fillStyle='#868d91';ctx.fillRect(-edgeX-9,-edgeZ-9,2*edgeX+18,2*edgeZ+18);
-  ctx.fillStyle='#293642';for(const b of lots)ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+  ctx.fillStyle='#293642';for(const lot of lots)for(const b of lot.footprints||[lot])ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
   ctx.translate(p.x,p.z);ctx.rotate(-p.th);ctx.fillStyle='#ffd078';ctx.beginPath();
   ctx.moveTo(0,10);ctx.lineTo(-7,-7);ctx.lineTo(7,-7);ctx.fill();ctx.restore();
 }

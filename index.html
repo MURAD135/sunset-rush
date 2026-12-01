@@ -16,7 +16,7 @@
 <div id="graphicsError" hidden role="alert"><h2>Graphics unavailable / الرسوميات غير متاحة</h2><p>WebGL is unavailable or the graphics context was lost. Reload in a WebGL-capable browser.<br>أعد التحميل في متصفح يدعم WebGL.</p><button onclick="location.reload()">Reload / إعادة التحميل</button></div>
 <aside id="photoStudio" hidden><strong>Photo Mode</strong><label>زاوية / Orbit <input type="range" min="-180" max="180" value="35"></label><label>ارتفاع / Height <input type="range" min=".1" max="8" step=".1" value="1.6"></label><label>بعد / Distance <input type="range" min="3" max="18" step=".1" value="6.5"></label><label>تعريض / Exposure <input type="range" min=".45" max="1.8" step=".05" value=".9"></label><label>عمق الميدان / Blur <input type="range" min="0" max="15" step=".5" value="0"></label><button id="photoSave">حفظ PNG</button><button id="photoExit">رجوع / Back</button></aside>
 <canvas id="c"></canvas>
-<div id="cnt"></div><div id="fx"></div><div id="vg"></div>
+<div id="raceLoading" role="status" hidden>تجهيز المضمار</div><div id="cnt"></div><div id="fx"></div><div id="vg"></div>
 
 <div class="ui top" id="gTop"><div class="p"><div class="hd"><div class="t">المرآب</div><div class="chip" style="min-width:0;padding:4px 12px"><b id="cn2">0</b> 🪙</div><button class="ibtn" id="gm" aria-label="القائمة"></button></div><div class="s">اسحب لتدور حول السيارة، واقرص بإصبعين للتقريب</div><div class="mini" id="vw"></div></div></div>
 <div class="ui bot" id="gBot"><div class="p"><div class="spec-header"><h2 id="specName"></h2><div dir="ltr" id="specValues"></div></div><div class="seg" id="tb"></div>
@@ -50,7 +50,7 @@
   <footer class="menu-footer"><span><i class="status-dot"></i> COASTAL ARCADE RACING</span><div class="lvb"><span id="lv"></span><i id="lvi"></i></div><span>5.0 Preview</span></footer>
 </div>
 <div class="sheet" id="sEvents" hidden><div class="p calendar"><h3>روزنامة السباقات</h3>
-<section><h4>كأس الساحل</h4><p>ثلاث جولات، لفتان في كل جولة</p><p id="cupStatus"></p><button class="go" id="cupStart">الجولة التالية</button><button id="alpineCup"></button><button id="enduranceCup"></button><button id="stormCup"></button></section>
+<section><h4>كأس الساحل</h4><p>ثلاث جولات، لفتان في كل جولة</p><p id="cupStatus"></p><button class="go" id="cupStart">الجولة التالية</button><button id="alpineCup"></button><button id="enduranceCup"></button><button id="stormCup"></button><button id="highlandsCup"></button></section>
 <section><h4 id="soloCircuit"></h4><p id="soloBest"></p><button class="gh2" id="event-time">ضد الساعة <small>لفة واحدة</small></button><button class="gh2" id="event-drift">تحدي الانجراف <small>انجرف لمدة دقيقة</small></button><button class="gh2" id="event-free">قيادة حرة</button><button class="gh2" id="event-harbour">حي الميناء</button></section>
 <button class="gh2" id="eventsBack">العودة إلى القائمة</button></div></div>
 <div class="sheet" id="sSet" hidden><div class="p"><h3>الإعدادات</h3>

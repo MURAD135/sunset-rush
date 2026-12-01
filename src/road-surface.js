@@ -16,6 +16,14 @@ export function crossSectionHeight(index,x,z,offset,width){
   const blend=Math.max(0,Math.min(1,(Math.abs(offset)-verge)/20));
   return pavement*(1-blend)-.28*blend;
 }
+// Apply a contact impulse in chassis coordinates. Positive pitch raises the nose.
+export function chassisImpulse(s,spec,hit){
+  const {x,y,z,side,up,forward}=hit;
+  const kick=Math.min(16,hit.deltaV);
+  s.vr+=kick*(x*up-y*side)/(.75);
+  s.vp+=kick*(z*up-y*forward)/(.24*spec.wheelbase**2);
+  s.yawRate=(s.yawRate||0)+kick*(z*side-x*forward)/(.32*spec.wheelbase**2);
+}
 // Each contact measures the surface below its own spring mount. Integrate
 // sprung heave, pitch and roll at the same fixed cadence as the drivetrain.
 export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
@@ -23,38 +31,45 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
   const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
   const s=state.suspension??={y:height(x,z),pitch:0,roll:0,vy:0,vp:0,vr:0};
   const cg=spec.cg??.5,sin=Math.sin(s.roll),cos=Math.cos(s.roll);
-  let contactArm=0,force=0,pitchMoment=0,rollMoment=0,frontHeight=0,rearHeight=0;
+  const cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),upright=cos*cp;
+  let contactArm=0,pitchContactArm=0,force=0,pitchMoment=0,rollMoment=0,frontHeight=0,rearHeight=0;
   for(let i=0;i<4;i++){
     const f=i<2,arm=f?front:-rear,side=i%2===0?-half:half,w=state.wheels[i];
     const lateral=side*cos+cg*sin;
-    w.x=x+arm*sn+lateral*cs;w.z=z+arm*cs-lateral*sn;
+    const mountY=side*sin-cg*cos,along=arm*cp-mountY*sp;
+    w.x=x+along*sn+lateral*cs;w.z=z+along*cs-lateral*sn;
     const h=height(w.x,w.z);
-    const deflection=h-(s.y+s.pitch*arm+side*sin+cg*(1-cos));
+    const deflection=h-(s.y+cg+arm*sp+mountY*cp);
     const terrainRate=w.ground===undefined?0:(h-w.ground)/dt;
-    const velocity=s.vy+s.vp*arm+s.vr*lateral-Math.max(-9,Math.min(9,terrainRate));
+    const velocity=s.vy+s.vp*along+s.vr*lateral*cp-Math.max(-9,Math.min(9,terrainRate));
     const rest=spec.mass*9.81*(f?spec.frontWeight:1-spec.frontWeight)*.5;
     const damping=3600*Math.sqrt(springScale)*(1-(w.damperDamage||0)*.82);
-    w.normal=cos<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection-damping*velocity);
+    w.normal=upright<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection-damping*velocity);
     w.ground=h;w.compression=Math.max(-.13,Math.min(.13,deflection));
-    force+=w.normal;pitchMoment+=w.normal*arm;rollMoment+=w.normal*lateral;contactArm+=w.normal*(side*sin-cg*cos);
+    force+=w.normal;pitchMoment+=w.normal*along;rollMoment+=w.normal*lateral*cp;contactArm+=w.normal*mountY;pitchContactArm+=w.normal*(arm*sp+mountY*cp);
     // Roof and sill corners support the chassis when it lands on its side or roof.
-    if(cos<.94)for(const [width,mount] of [[half+.14,.27-cg],[half*.75,1.33-cg]]){
+    if(upright<.94)for(const [width,mount,overhang] of [[half+.14,.27-cg,.55],[half*.75,1.33-cg,-.18]]){
       const corner=Math.sign(side)*width,lever=corner*cos-mount*sin;
-      const floor=height(x+arm*sn+lever*cs,z+arm*cs-lever*sn);
-      const penetration=floor-(s.y+cg+s.pitch*arm+corner*sin+mount*cos);
+      const supportArm=arm+Math.sign(arm)*overhang,localY=corner*sin+mount*cos;
+      const forward=supportArm*cp-localY*sp;
+      const floor=height(x+forward*sn+lever*cs,z+forward*cs-lever*sn);
+      const penetration=floor-(s.y+cg+supportArm*sp+localY*cp);
       if(penetration<=0)continue;
-      const reaction=Math.max(0,penetration*66000-(s.vy+s.vp*arm+s.vr*lever)*4600);
-      force+=reaction;pitchMoment+=reaction*arm;rollMoment+=reaction*lever;
+      const reaction=Math.max(0,penetration*66000-(s.vy+s.vp*forward+s.vr*lever*cp)*4600);
+      force+=reaction;pitchMoment+=reaction*forward;rollMoment+=reaction*lever*cp;
     }
     if(f)frontHeight+=h*.5;else rearHeight+=h*.5;
   }
-  if(cos>.5){
+  if(upright>.5){
+    const roadSlope=(frontHeight-rearHeight)/(spec.wheelbase*cp);
+    pitchMoment+=pitchContactArm*Math.max(-.45,Math.min(.45,roadSlope));
     const w=state.wheels,crossSlope=(w[1].ground-w[0].ground+w[3].ground-w[2].ground)/(4*half*cos);
     rollMoment+=contactArm*Math.max(-.35,Math.min(.35,crossSlope));
   }
   s.vy+=(force/spec.mass-9.81)*dt;s.vp+=pitchMoment/(spec.mass*spec.wheelbase**2*.24)*dt;
   s.vr+=rollMoment/(spec.mass*.75)*dt;s.vr*=Math.exp(-.18*dt);
-  s.overturned=cos<0;
+  s.vp*=Math.exp(-.18*dt);s.overturned=upright<0;
+  s.yawRate=(s.yawRate||0)*Math.exp(-(upright>.5?2.3:.32)*dt);
   s.y+=s.vy*dt;s.pitch+=s.vp*dt;s.roll+=s.vr*dt;
   s.grade=(frontHeight-rearHeight)/spec.wheelbase;return s;
 }

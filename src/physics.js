@@ -21,7 +21,7 @@ export class ArcadePhysics {
   }
   move(player, rivals, dt = FIXED_STEP) {
     this.player.position.set(player.x,.65+(player.contactHeight||0),player.z);
-    this.player.quaternion.setFromAxisAngle(Vec3.UNIT_Y,player.th);
+    this.player.quaternion.setFromEuler(-(player.contactPitch||0),player.th,player.contactRoll||0,'YXZ');
     this.player.velocity.set(Math.sin(player.mv)*player.v,0,Math.cos(player.mv)*player.v);
     this.player.aabbNeedsUpdate=true;
     this.rivals.forEach((body,i)=>{
@@ -39,7 +39,9 @@ export class ArcadePhysics {
       const deltaV=Math.max(0,contact.multiplier*dt/this.player.mass);
       if(this.impact&&this.impact.deltaV>=deltaV)continue;
       const arm=first?contact.ri:contact.rj,sin=Math.sin(player.th),cos=Math.cos(player.th);
-      this.impact={deltaV,x:arm.x*cos-arm.z*sin,z:arm.x*sin+arm.z*cos};
+      const normal=contact.ni,sign=first?-1:1;
+      this.impact={deltaV,x:arm.x*cos-arm.z*sin,y:arm.y,z:arm.x*sin+arm.z*cos,
+        side:sign*(normal.x*cos-normal.z*sin),up:sign*normal.y,forward:sign*(normal.x*sin+normal.z*cos)};
     }
     player.x=this.player.position.x;player.z=this.player.position.z;
     if(this.contacts)player.v=Math.min(player.v,Math.hypot(this.player.velocity.x,this.player.velocity.z));

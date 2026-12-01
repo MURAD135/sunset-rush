@@ -8,6 +8,15 @@ import {roadWetness} from '../src/wet-road.js';
 import {createDynamics} from '../src/powertrain.js';
 import {normalizeResults} from '../src/profile-data.js';
 
+test('Highland Rallycross restores its seven-car results without changing older saves',()=>{
+  const old={places:[],records:{},series:{alpine:[],endurance:[]}};
+  const progress=normalizeEvents(old);assert.deepEqual(progress,old);
+  assert.equal(scoreSeries(progress,'highlands',0,7),0);
+  assert.equal(scoreSeries(progress,'highlands',1,3),0);
+  const restored=normalizeEvents(JSON.parse(JSON.stringify(progress)));
+  assert.ok(scoreSeries(restored,'highlands',2,1)>0);assert.equal(scoreSeries(restored,'highlands',2,1),0);
+  assert.deepEqual(restored.series.highlands,[7,3,1]);
+});
 test('every Blender cockpit and road wheel has its own valid geometry',()=>{
   const fleet=JSON.parse(readFileSync(new URL('../src/assets/cabins.json',import.meta.url)));
   assert.equal(Object.keys(fleet).length,cars.length);

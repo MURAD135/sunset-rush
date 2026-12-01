@@ -32,3 +32,7 @@ Added original Blender pines, limestone outcrops and sawtooth workshops across t
 ## 5.0 scanned terrain and lamp transitions
 
 The infield, verges, ridges and coastal promontories now use locally bundled terrain scans with color, normal, roughness and cavity information. The coastal sky reaches the clear inland tracks. When three street lamps compete, the outgoing pool fades before its light slot moves. All eleven circuits rendered and drove with the scanned materials.
+
+## 5.0 mountain grid and vehicle dynamics
+
+Traced the cold-start stall to synchronous WebGL program inspection in both reflection passes. The grid now submits the display and offscreen shader variants before the countdown, waits for parallel completion when available, and reuses terrain textures and circuit resources on restart. Added a localized loading state, separate impact sounds, model-specific exhaust hardware, electric aero vanes and animated Blender spectators. Wheel, sill, bumper and roof supports follow combined pitch and roll. Contact impulses affect pitch, roll and yaw. The harbour has two drivable workshop passages and traffic yields at crossings. Highland Rallycross has three weather stages with seven cars.

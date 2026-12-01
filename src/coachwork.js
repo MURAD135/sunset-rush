@@ -3,6 +3,7 @@ import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
 import brakes from './assets/brakes.json';
+import paddock from './assets/paddock.json';
 import cabins from './assets/cabins.json';
 import {batchCar,correctColors} from './resources.js';
 
@@ -25,6 +26,12 @@ function cabinGeometry(data){
   geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(panel.p.length/3*2),2));
   geo.setIndex(new T.BufferAttribute(panel.i,1));geo.computeVertexNormals();
   return geo;
+}
+export function spectatorGeometry(head){
+ const part=paddock[head?'face':'jacket'],geo=cabinGeometry(part);
+ const shade=Uint8Array.from(atob(part.shade),c=>c.charCodeAt(0)),tints=[];
+ for(const tone of shade){const v=(tone/255)**2;tints.push(v,v,v);}
+ geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));return geo;
 }
 // Width, height and length of each body, followed by the greenhouse rake.
 const proportions=[
@@ -89,7 +96,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    tails.push(lamp(side*.82,.77,-2.27,0xff2722,.19));
    line(mirror([[.99,.27,-.84],[1.015,.23,-.48],[1.012,.22,.50],[.987,.28,.87]]),.053,carbon);
    line(mirror([[.48,.737,1.85],[.42,.784,1.39],[.48,.802,.93]]),.009,carbon);
-   slab(side*.62,.305,-2.235,.25,.11,.26,carbon);
+
    // Dense aero openings remain a single batched material in the finished body.
    for(let j=0;j<6;j++)slab(side*(.38+j*.086),.365,2.22-(j*.018),.022,.12,.07,carbon);
  }
@@ -97,6 +104,15 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  line([[-.82,.355,2.18],[-.61,.35,2.31],[0,.34,2.392],[.61,.35,2.31],[.82,.355,2.18]],.062,lens);
  line([[-.87,.27,2.12],[-.61,.255,2.31],[0,.25,2.41],[.61,.255,2.31],[.87,.27,2.12]],.028,carbon);
  for(const x of [-.28,-.14,0,.14,.28])slab(x,.35,2.40-Math.abs(x)*.06,.016,.066,.016,carbon);
+ const outlets=[
+   ['round',[-.66,.66]],['rect',[-.31,.31]],['round',[-.63]],['oval',[-.66,.66]],
+   ['rect',[-.62,.62]],['round',[-.63,-.43,.43,.63]],['round',[-.75,-.54,.54,.75]],['',[]]
+ ][model];
+ for(const x of outlets[1]){
+   mesh(cabinGeometry(paddock[outlets[0]+'_rim']),alloy,x,.328,-2.386);
+   mesh(cabinGeometry(paddock[outlets[0]+'_bore']),rubber,x,.328,-2.386);
+ }
+ if(model===7)for(const x of [-.57,-.285,0,.285,.57])mesh(cabinGeometry(paddock.vane),carbon,x,.31,-2.30);
  const diffuser=mesh(new T.SphereGeometry(1,24,12),carbon,0,.30,-2.19);diffuser.scale.set(.89,.14,.23);
  for(let j=-3;j<=3;j++)slab(j*.205,.252,-2.25,.025,.13,.30,carbon);
  if(opt.wing){const y=opt.wing===2?1.04:.89;for(const side of [-1,1])slab(side*.60,y-.055,-2.06,.035,.19,.12,carbon);
@@ -129,9 +145,11 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  const shadow=new T.Mesh(new T.PlaneGeometry(2.65,5.15),new T.MeshBasicMaterial({map:glow,color:0x000000,transparent:true,opacity:.68,depthWrite:false}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.009;car.add(shadow);
  if(opt.glow){const under=shadow.clone();under.material=shadow.material.clone();under.material.color.set(opt.glow);under.material.blending=T.AdditiveBlending;under.position.y=.014;car.add(under);}
- for(const side of [-1,1]){
-   const flame=mesh(new T.ConeGeometry(.10,.75,9).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x6daaff,transparent:true,opacity:.75}),side*.62,.30,-2.69);
+ for(const x of outlets[1]){
+   const flame=mesh(new T.ConeGeometry(.10,.75,9).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x6daaff,transparent:true,opacity:.75}),x,.328,-2.69);
    flame.visible=false;flares.push(flame);
+ }
+ for(const side of [-1,1]){
    const beam=mesh(new T.ConeGeometry(.65,7,16,1,true).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffe5b5,transparent:true,opacity:.035,depthWrite:false,blending:T.AdditiveBlending}),side*.78,.58,5.70);
    beam.castShadow=false;beam.visible=false;beams.push(beam);
  }

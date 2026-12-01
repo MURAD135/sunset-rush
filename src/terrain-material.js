@@ -13,15 +13,23 @@ export function mapGround(geometry,meters){
   geometry.setAttribute('uv',new T.BufferAttribute(uv,2));geometry.setAttribute('uv2',geometry.attributes.uv);
   return geometry;
 }
-export function terrainMaterials(theme){
-  const loader=new T.TextureLoader();
-  function texture(url,albedo=false){
-    const tex=loader.load(url);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8;
-    if(albedo)tex.encoding=T.sRGBEncoding;return tex;
+const cache=new Map(),loader=new T.TextureLoader();
+export const terrainTextures=new Set();
+const loads=[];
+export function terrainReady(){return Promise.all(loads);}
+export function surfaceTexture(url,albedo=false){
+  if(!cache.has(url)){
+    let done;loads.push(new Promise(resolve=>{done=resolve;}));
+    const tex=loader.load(url,done,undefined,done);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8;
+    if(albedo)tex.encoding=T.sRGBEncoding;
+    cache.set(url,tex);terrainTextures.add(tex);
   }
+  return cache.get(url);
+}
+export function terrainMaterials(theme){
   function surface(color,normal,arm,scale){
-    const channels=texture(arm);
-    const mat=new T.MeshStandardMaterial({map:texture(color,true),normalMap:texture(normal),roughnessMap:channels,aoMap:channels,aoMapIntensity:.68,roughness:1,side:T.DoubleSide});
+    const channels=surfaceTexture(arm);
+    const mat=new T.MeshStandardMaterial({map:surfaceTexture(color,true),normalMap:surfaceTexture(normal),roughnessMap:channels,aoMap:channels,aoMapIntensity:.68,roughness:1,side:T.DoubleSide});
     mat.normalScale.setScalar(scale);
     if(theme===3){mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.86,.89),.77);');};}
     if(theme===2)mat.color.setHex(0xffe7cf);

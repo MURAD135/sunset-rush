@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {distribution} from './renderer-lab/timing.js';
 
-const run=promisify(execFile),out=process.argv.includes('--terrain')?'artifacts/v5/performance/terrain':process.argv.includes('--landscape')?'artifacts/v5/performance/landscape':process.argv.includes('--night-budget')?'artifacts/v5/performance/night-budget':process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
+const run=promisify(execFile),out=(process.argv.includes('--mountain')||process.argv.includes('--summit'))?'artifacts/v5/performance/start-fix':process.argv.includes('--terrain')?'artifacts/v5/performance/terrain':process.argv.includes('--landscape')?'artifacts/v5/performance/landscape':process.argv.includes('--night-budget')?'artifacts/v5/performance/night-budget':process.argv.includes('--quayside')?'artifacts/v5/performance/quayside':process.argv.includes('--fleet')?'artifacts/v5/performance/fleet':'artifacts/v5/performance';
 await mkdir(out,{recursive:true});
 const uncapped=process.argv.includes('--uncapped'),label=uncapped?'uncapped':'display';
 const args=['--use-angle=d3d11','--force_high_performance_gpu'];
@@ -62,11 +62,12 @@ try{
   });
   if(!/nvidia/i.test(adapter)||/swiftshader|warp/i.test(adapter))throw Error('Physical NVIDIA adapter required');
   const budget=process.argv.includes('--night-budget');
-  const scenes=process.argv.includes('--terrain')?[[2560,1600,6],[2560,1600,10]]:budget?[[1920,1080],[2560,1600]]:[[1920,1080],[2560,1600],[3840,2160]];
+  const scenes=process.argv.includes('--summit')?[[2560,1600,8]]:process.argv.includes('--mountain')?[[2560,1600,6]]:process.argv.includes('--terrain')?[[2560,1600,6],[2560,1600,10]]:budget?[[1920,1080],[2560,1600]]:[[1920,1080],[2560,1600],[3840,2160]];
   for(const [width,height,track] of scenes)for(const quality of (budget?[7]:[4,7])){
     await page.setViewportSize({width,height});
     if(track!==undefined)await page.evaluate(id=>__sunset.track(id),track);
     await page.evaluate(q=>{__sunset.quality(q);__sunset.restart();__sunset.step(185);__sunset.manual(false);},quality);
+    await page.waitForFunction(()=>!__sunset.diagnostics().loading);
     await page.waitForTimeout(2200);
     await page.evaluate(()=>window.currentSample={frames:[],gpu:[],disjoints:0});
     const board=[];
@@ -79,7 +80,7 @@ try{
     if(sample.gpu.length<60||speed<1||diagnostics.canvas.join('x')!==[width,height].join('x'))throw Error('Invalid driving, resolution or GPU sample');
     report.push({track,quality:diagnostics.quality,width,height,speed,adapter,frame:distribution(sample.frames),gpu:distribution(sample.gpu),over60Budget:sample.frames.filter(ms=>ms>1000/60).length,worstMs:Math.max(...sample.frames),disjoints:sample.disjoints,board});
     console.log(diagnostics.quality,width,height,report.at(-1).frame.fps.toFixed(1),'GPU ms',report.at(-1).gpu.meanMs.toFixed(2));
-    await writeFile(out+'/race-'+label+'.json',JSON.stringify(report,null,2));
+    await writeFile(out+(process.argv.includes('--summit')?'/summit-':'/race-')+label+'.json',JSON.stringify(report,null,2));
   }
   if(errors.length)throw Error(errors.join('\n'));
 }finally{await browser.close()}

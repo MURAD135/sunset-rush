@@ -1,10 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {contactFrame,roadHeight} from '../src/road-surface.js';
+import {chassisImpulse,contactFrame,roadHeight} from '../src/road-surface.js';
 import {createDynamics} from '../src/powertrain.js';
 import {cars} from '../src/catalogue.js';
 import {standingWater} from '../src/wet-road.js';
 import {advanceDynamics} from '../src/powertrain.js';
+test('oblique impacts excite yaw, roll and pitch and nose-over landings unload all wheels',()=>{
+ const state=createDynamics(),spec=cars[0],road=()=>0;
+ contactFrame(state,spec,0,0,0,road,1/60);
+ const s=state.suspension;
+ chassisImpulse(s,spec,{x:.8,y:-.38,z:1.5,side:-.6,up:.4,forward:-.69,deltaV:9});
+ assert.ok(Math.abs(s.vp)>.5&&Math.abs(s.vr)>.5&&Math.abs(s.yawRate)>.5);
+ Object.assign(s,{pitch:Math.PI-.07,roll:.08,y:1.1,vy:-1,vp:0,vr:0});
+ for(let i=0;i<300;i++)contactFrame(state,spec,0,0,0,road,1/60);
+ assert.ok(s.overturned&&Number.isFinite(s.pitch)&&s.y>0);
+ assert.ok(state.wheels.every(w=>w.normal===0));
+});
 test('a damaged corner loses damping during a landing and repair restores the force',()=>{
   const load=damage=>{
     const state=createDynamics(),road=()=>0;

@@ -19,7 +19,7 @@ try{
       const {speed,track,renderer}=g.state();return {track,speed,...renderer};
     },id);
     assert.equal(sample.track,id);assert.ok(sample.speed>1);assert.ok(sample.triangles>1000);
-    samples.push(sample);
+    samples.push(sample);await page.waitForFunction(()=>!__sunset.diagnostics().loading);
     if([1,4,5,6,10].includes(id))await page.screenshot({path:out+'/track-'+id+'.jpg',quality:93});
   }
   assert.deepEqual(errors,[]);

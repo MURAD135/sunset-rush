@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {surfaceTexture} from './terrain-material.js';
 import kit from './assets/landscape.json';
 import {bakedGeometry} from './quayside.js';
 import ormUrl from './assets/surface-orm.png?inline';
 
 export function surfaceMap(){
-  const tex=new T.TextureLoader().load(ormUrl);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex;
+  return surfaceTexture(ormUrl);
 }
 export function buildLandscape(group,sites,cliff=null){
   const transform=new T.Object3D(),orm=surfaceMap();

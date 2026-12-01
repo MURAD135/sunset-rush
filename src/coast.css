@@ -60,3 +60,15 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 
 #photoStudio{position:fixed;z-index:10;bottom:4%;inset-inline-end:3%;background:#10272dec;color:#fff;padding:14px;border-radius:10px;max-width:94vw}#photoStudio label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:6px 0}#photoStudio button{margin:4px;padding:6px 12px}
 .hero .developer-credit{margin-block:8px;color:#f5e9d4;font-size:clamp(12px,1vw,15px);line-height:1.35;text-shadow:0 1px 4px #142832}.developer-credit span{margin-inline-end:.35em}
+
+#raceLoading:not([hidden]) {
+  position:fixed; inset:0; z-index:15; display:grid; place-content:center; gap:.7em;
+  background:rgba(14,23,29,.88); color:#f3e6d4; text-align:center; pointer-events:none;
+  font-size:clamp(1rem,2vw,1.45rem); font-weight:700;
+}
+#raceLoading:not([hidden])::after {
+  content:""; width:7em; height:2px; background:linear-gradient(90deg,transparent,#ffc17f,transparent);
+  animation:grid-wait .9s ease-in-out infinite alternate;
+}
+@keyframes grid-wait {to {transform:scaleX(.4);opacity:.5}}
+@media(prefers-reduced-motion:reduce){#raceLoading:not([hidden])::after{animation:none}}
