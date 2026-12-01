@@ -1,25 +1,28 @@
 import * as T from 'three';
+import {mapGround} from './terrain-material.js';
 import {instancedBoxes} from './graphics.js';
 import {buildLandscape} from './landscape.js';
 const districts=['paddock','marina','town','forest','town','forest','quarry','marina','quarry','paddock'];
-function addRidge(group,id,point,width){
+function addRidge(group,id,point,width,terrain){
  const pos=[],rgb=[],indices=[],steps=192,high=[2,3,5,6,8,9].includes(id);
- const bands=[0,.16,.36,.55,.73,.88,1],soil=new T.Color(),stone=new T.Color(0x797c72).convertSRGBToLinear(),scrub=new T.Color(0x647054).convertSRGBToLinear();
+ const bands=Array.from({length:25},(_,i)=>i/24),soil=new T.Color(),stone=new T.Color(0x797c72).convertSRGBToLinear(),scrub=new T.Color(0x647054).convertSRGBToLinear(),white=new T.Color(0xffffff);
  for(let i=0;i<=steps;i++){
    const a=(i%steps)*Math.PI*2/steps;
    for(let j=0;j<bands.length;j++){
      const t=bands[j],fold=.49+.22*Math.cos(5*a+id)+.16*Math.sin(9*a+t*2)+.09*Math.cos(21*a-t*4)+.04*Math.sin(55*a+t*8);
      const [x,z]=point(a,width/2+76+t*(high?240:285)+t*11*Math.sin(12*a+id));
-     const h=Math.max(.08,fold)*(high?140:45)*Math.sin(t*Math.PI)**1.35;
-     pos.push(x,h-.38,z);soil.copy(scrub).lerp(stone,Math.min(1,h/45+.14*Math.cos(23*a+j))).multiplyScalar(.84+.12*Math.sin(38*a+j*.8));
+     const gully=Math.abs(Math.sin(37*a+8*t+1.3*Math.sin(11*a-t*14)));
+     const h=(Math.max(.08,fold)*(high?140:45)+(high?9:4)*gully)*Math.sin(t*Math.PI)**1.35;
+     pos.push(x,h-.38,z);soil.copy(scrub).lerp(stone,Math.min(1,h/45+.14*Math.cos(23*a+j))).lerp(white,.56).multiplyScalar(.74+.26*gully);
      rgb.push(soil.r,soil.g,soil.b);
-     if(i&&j){const n=i*bands.length+j,l=bands.length;indices.push(n-l-1,n-l,n,n-l-1,n,n-1);}
+     if(i&&j){const n=i*bands.length+j,l=bands.length;indices.push(n-l-1,n,n-l,n-l-1,n-1,n);}
    }
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(indices);geo.computeVertexNormals();
- const ridge=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));ridge.receiveShadow=true;group.add(ridge);
+ const ridgeMat=terrain.cliff.clone();ridgeMat.vertexColors=true;
+ const ridge=new T.Mesh(mapGround(geo,16),ridgeMat);ridge.receiveShadow=true;group.add(ridge);
 }
-export function addCircuitLandmarks(group,id,width,point,ground){
+export function addCircuitLandmarks(group,id,width,point,ground,terrain){
  const sites={pine:[],works:[],bluff:[]};
  const district=districts[id],stone=[],trim=[];
  const base=new T.MeshLambertMaterial({color:district==='forest'?0x5a4538:district==='quarry'?0x8b7054:0x536777});
@@ -52,7 +55,7 @@ export function addCircuitLandmarks(group,id,width,point,ground){
    const [x,z]=point(a,offset);
    sites.pine.push([x,ground(x,z)-.1,z,a,.78+(i%6)*.13]);
  }
- addRidge(group,id,point,width);
- buildLandscape(group,sites);
+ addRidge(group,id,point,width,terrain);
+ buildLandscape(group,sites,terrain.cliff);
  if(stone.length)instancedBoxes(group,base,stone);if(trim.length)instancedBoxes(group,accent,trim);
 }

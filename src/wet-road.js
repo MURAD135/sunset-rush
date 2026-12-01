@@ -1,5 +1,10 @@
+import {ShaderChunk} from 'three';
+
 // The same broad depressions drive tire contacts and the PBR water film.
 export function roadWetness(weather,surface){return surface===0?([0,.62,1][weather]||0):0;}
+
+const pavedNormals=ShaderChunk.normal_fragment_maps.replaceAll('normalMap, vUv','normalMap, roadXZ*.65');
+
 export function standingWater(x,z,rainfall){
   if(!rainfall)return 0;
   const contour=Math.sin(x*.15+Math.sin(z*.075)*1.7)*.55+Math.cos(z*.19+x*.034)*.3+Math.sin(x*.43-z*.27)*.15;
@@ -21,7 +26,7 @@ export function wetRoadMaterial(material,rainfall,clock,fine,reflection){
           diffuseColor.rgb*=1.-.52*film;
         }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.065,film);')
-      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      .replace('#include <normal_fragment_maps>',`${pavedNormals}
         if(film>.01){
           vec3 up=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
           normal=normalize(mix(normal,up,film*.85));

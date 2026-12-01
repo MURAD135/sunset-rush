@@ -28,3 +28,7 @@ The new Blender waterfront exchange anchors the opening grid and the harbour dis
 ## 5.0 circuit landscape and docklands
 
 Added original Blender pines, limestone outcrops and sawtooth workshops across the eleven circuits and harbour. Cycles supplies static occlusion and a packed surface texture. The waterfront spans 42 blocks with six moving vehicles. Side impacts can weaken an individual damper and pit service restores it. Combustion engines have separate exhaust spectra. The hardware browser drove all eleven circuits and the portable release exercised the unpaid loaner offline.
+
+## 5.0 scanned terrain and lamp transitions
+
+The infield, verges, ridges and coastal promontories now use locally bundled terrain scans with color, normal, roughness and cavity information. The coastal sky reaches the clear inland tracks. When three street lamps compete, the outgoing pool fades before its light slot moves. All eleven circuits rendered and drove with the scanned materials.

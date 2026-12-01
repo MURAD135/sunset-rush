@@ -55,4 +55,6 @@ THE SOFTWARE.
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+Aerial Grass Rock (Rob Tuytel) and Rock Boulder Dry (Dimitrios Savva and Rico Cilliers), distributed by Poly Haven under CC0. https://polyhaven.com/a/aerial_grass_rock and https://polyhaven.com/a/rock_boulder_dry and https://polyhaven.com/license
+
 V4 includes Qwantani Dusk 2 (Pure Sky) by Greg Zaal and Jarod Guest / Poly Haven under CC0. https://polyhaven.com/a/qwantani_dusk_2_puresky and https://creativecommons.org/publicdomain/zero/1.0/

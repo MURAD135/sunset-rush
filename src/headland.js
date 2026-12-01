@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {mapGround} from './terrain-material.js';
 
-export function addHeadland(group){
+export function addHeadland(group,cliff){
   const n=100,rings=36,positions=[],colors=[],indices=[],color=new T.Color();
   function elevation(x,z,r){
     const spine=Math.abs(z+11*Math.sin(x*.047)+7*Math.cos(.081*x));
@@ -19,5 +20,5 @@ export function addHeadland(group){
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide}));mesh.receiveShadow=true;group.add(mesh);
+  const mesh=new T.Mesh(mapGround(geo,12),Object.assign(cliff.clone(),{vertexColors:true}));mesh.receiveShadow=true;group.add(mesh);
 }

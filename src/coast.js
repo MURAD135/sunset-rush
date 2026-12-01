@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mapGround} from './terrain-material.js';
 import {buildLandscape} from './landscape.js';
 import {addHeadland} from './headland.js';
 import {addQuayside} from './quayside.js';
@@ -7,7 +8,7 @@ import { createCoastLife, createWater, addPalmWind, addBoats, addBirds, addBridg
 
 // All meshes and textures in this file are original procedural assets (MIT).
 // Static scenery is merged by material; no per-tree / per-window draw calls.
-export function buildCoast(group, { radius, width, point, radial, ground=()=>0, night=false }) {
+export function buildCoast(group, { radius, width, point, radial, ground=()=>0, terrain, night=false }) {
   let seed = 135;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const batches = new Map(),life=createCoastLife();group.userData.coast=life;
@@ -44,7 +45,8 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
       if(band&&i){const n=band*(N+1)+i;indices.push(n-1,n,n-N-1,n-1,n-N-1,n-N-2);}
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
-    const m=material.clone();m.vertexColors=true;m.side=THREE.DoubleSide;add(g,m);
+    const m=material===green?terrain.grass.clone():material.clone();m.vertexColors=true;m.side=THREE.DoubleSide;
+    if(material===green)mapGround(g,15);add(g,m);
   }
   island(31,-.65,sand);island(15,-.26,green);
   const promenade=[];
@@ -87,7 +89,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
     const p=point(t,side*(width/2+9+random()*6));palm(p[0],p[1],7+random()*5,random()*6.28);
   }
   // Island hills and cypress clusters on the infield.
-  addHeadland(group);
+  addHeadland(group,terrain.cliff);
   // Suspension bridge is a distant landmark over the bay, not an invisible obstacle on the circuit.
   const bridge=new THREE.Group();bridge.position.set(100,0,440);bridge.rotation.y=-.34;group.add(bridge);addBridgeTraffic(bridge,life);
   // Build in a local frame then rotate all bridge geometry together.
@@ -135,7 +137,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
   for(let i=0;i<7;i++)boatPositions.push({x:300+random()*250,z:-240+random()*520});
   addBoats(group,boatPositions,life);addBirds(group,life);
   // Layered, eroded headlands anchor both ends of the bridge in the bay.
-  const cliffs=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  const cliffs=terrain.cliff.clone();cliffs.vertexColors=true;
   for(const [cx,cz,rx,rz,height] of [[135,710,240,100,94],[70,235,54,43,28],[-340,360,200,75,62],[-390,740,430,135,125],[560,-330,185,83,61]]){
     const pos=[],rgb=[],idx=[],N=64,B=15;
     for(let b=0;b<=B;b++)for(let i=0;i<=N;i++){
@@ -147,7 +149,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
       const c=new THREE.Color().setHSL(.065+.028*(1-u),.16+.18*u,.20+.15*u+.06*Math.sin(t*11+u*28));rgb.push(c.r,c.g,c.b);
       if(b&&i){const n=b*(N+1)+i;idx.push(n,n-1,n-N-1,n-N-1,n-1,n-N-2);}
     }
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.setIndex(idx);geo.computeVertexNormals();add(geo,cliffs,cx,0,cz);
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.setIndex(idx);geo.computeVertexNormals();mapGround(geo,13);add(geo,cliffs,cx,0,cz);
   }
   // Start/finish gantry and checkered line aligned with the actual circuit tangent.
   const start=point(0), finishMaterial=new THREE.MeshBasicMaterial({color:'#f5ecdb'});
@@ -163,7 +165,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
     const [x,z,angle]=point(a,Math.sign(offset)*width/2+offset);
     shore[type].push([x,ground(x,z)-.28,z,angle,scale]);
   }
-  buildLandscape(group,shore);
+  buildLandscape(group,shore,terrain.cliff);
   // Painted grid boxes follow the tangent, leaving the asphalt visible inside.
   for(let row=0;row<5;row++)for(const side of [-1,1]){
     const angle=-(8+row*9+(side>0?4:0))/radial(0),q=point(angle,side*width*.22);

@@ -6,7 +6,7 @@ import ormUrl from './assets/surface-orm.png?inline';
 export function surfaceMap(){
   const tex=new T.TextureLoader().load(ormUrl);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex;
 }
-export function buildLandscape(group,sites){
+export function buildLandscape(group,sites,cliff=null){
   const transform=new T.Object3D(),orm=surfaceMap();
   for(const [name,placements] of Object.entries(sites)){
     if(!placements.length)continue;
@@ -16,7 +16,8 @@ export function buildLandscape(group,sites){
       uv.push((up||Math.abs(normal.getZ(i))>.5?pos.getX(i):pos.getZ(i))*.34,(up?pos.getZ(i):pos.getY(i))*.34);
     }
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('uv2',geo.attributes.uv);
-    const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96,aoMap:orm,aoMapIntensity:.45,roughnessMap:orm});
+    const mat=name==='bluff'&&cliff?cliff.clone():new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96,aoMap:orm,aoMapIntensity:.45,roughnessMap:orm});
+    mat.vertexColors=true;
     if(name==='works'){
       mat.metalness=.76;mat.metalnessMap=orm;
       mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=step(vColor.r*1.23,vColor.b);');};
