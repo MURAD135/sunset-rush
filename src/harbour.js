@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {buildLandscape} from './landscape.js';
+import {addFerry,buildLandscape} from './landscape.js';
 import {addQuayside} from './quayside.js';
 import {createCoastLife,createWater} from './environment.js';
 import {instancedBoxes} from './graphics.js';
@@ -62,7 +62,7 @@ export function constrainHarbour(p,lots){
   return p.x!==x||p.z!==z;
 }
 export function buildHarbour(group,night,roadDetail,asphalt){
-  const lots=harbourLayout(),boxes=new Map(),markets=[],sites={pine:[],works:[]};
+  const lots=harbourLayout(),boxes=new Map(),markets=[],sites={pine:[],works:[],terminal:[],agave:[],walkway:[]};
   const palette={paving:0x989286,brick:0x9e6554,sand:0xc9b388,slate:0x586273,
     iron:0x334451,roof:0x526677,glass:night?0xffce89:0x73919c,stripe:0xe9dfbf,crane:0xca813d,
     cargo:0x7c4842,teal:0x447d79,bulb:0xffdf99};
@@ -87,6 +87,11 @@ export function buildHarbour(group,night,roadDetail,asphalt){
     }
     for(let berth=-2;berth<=2;berth++){
       const x=berth*59,z=quay+side*8;
+      if(side<0&&berth===-1){
+        for(const dx of [-20,0,20])sites.walkway.push([x+dx,.04,quay-2.3,Math.PI,1]);
+        addFerry(group,life,x,-1.4,quay-8.6,Math.PI/2,night);
+        continue;
+      }
       put('sand',x,-.54,z,3,.48,16);
       put('teal',x+4,-.83,z,3.3,.72,7.3);
       put('paving',x+4,-.3,z+.35,2,.73,2.8);
@@ -100,7 +105,12 @@ export function buildHarbour(group,night,roadDetail,asphalt){
       continue;
     }
     put('paving',x,.10,z,w+1.6,.2,d+1.6);
-    if((row===0&&col%2===1)||(row===1&&col===2)){
+    if((row===0&&col===2)||(row===3&&col===5)){
+      sites.terminal.push([x,.20,z,Math.PI,1.45]);
+      for(let i=-2;i<=2;i++)sites.agave.push([x+i*7,.22,z+13,i*.9,.90]);
+      continue;
+    }
+    if(row===0&&col%2===1){
       markets.push([x,.21,z-d*.28,0,1.46],[x,.21,z+d*.28,Math.PI,1.40]);
       continue;
     }
@@ -152,7 +162,7 @@ export function buildHarbour(group,night,roadDetail,asphalt){
     const before=group.children.length;instancedBoxes(group,mat,items,120);
     for(const mesh of group.children.slice(before)){mesh.castShadow=!['stripe','glass','bulb'].includes(key);mesh.receiveShadow=true;}
   }
-  buildLandscape(group,sites);addQuayside(group,markets,night);return lots;
+  buildLandscape(group,sites,null,night);addQuayside(group,markets,night);return lots;
 }
 export function drawHarbourMap(ctx,p,lots){
   const scale=84/(Math.max(edgeX,edgeZ)+9);ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,96);ctx.scale(scale,scale);

@@ -1,6 +1,7 @@
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
+import {freemem} from 'node:os';
 import {promisify} from 'node:util';
 import {distribution} from './renderer-lab/timing.js';
 
@@ -78,7 +79,16 @@ try{
     }
     const {sample,diagnostics,speed}=await page.evaluate(()=>({sample:window.finishSample(),diagnostics:__sunset.diagnostics(),speed:__sunset.state().speed}));
     if(sample.gpu.length<60||speed<1||diagnostics.canvas.join('x')!==[width,height].join('x'))throw Error('Invalid driving, resolution or GPU sample');
-    report.push({track,quality:diagnostics.quality,width,height,speed,adapter,frame:distribution(sample.frames),gpu:distribution(sample.gpu),over60Budget:sample.frames.filter(ms=>ms>1000/60).length,worstMs:Math.max(...sample.frames),disjoints:sample.disjoints,board});
+    let browserPrivateMiB=null;
+    if(process.argv.includes('--summit')&&process.platform==='win32'){
+      const cdp=await browser.newBrowserCDPSession();
+      const {processInfo}=await cdp.send('SystemInfo.getProcessInfo');await cdp.detach();
+      const ids=processInfo.map(p=>p.id).filter(id=>Number.isSafeInteger(id)&&id>0);
+      const {stdout}=await run('powershell.exe',['-NoProfile','-Command',
+        '(Get-Process -Id '+ids.join(',')+' -ErrorAction SilentlyContinue | Measure-Object -Sum PrivateMemorySize64).Sum'],{windowsHide:true});
+      browserPrivateMiB=Number(stdout.trim())/1048576;
+    }
+    report.push({track,browserPrivateMiB,availableSystemMiB:freemem()/1048576,heapMiB:diagnostics.heapUsedBytes/1048576,quality:diagnostics.quality,width,height,speed,adapter,frame:distribution(sample.frames),gpu:distribution(sample.gpu),over60Budget:sample.frames.filter(ms=>ms>1000/60).length,worstMs:Math.max(...sample.frames),disjoints:sample.disjoints,board});
     console.log(diagnostics.quality,width,height,report.at(-1).frame.fps.toFixed(1),'GPU ms',report.at(-1).gpu.meanMs.toFixed(2));
     await writeFile(out+(process.argv.includes('--summit')?'/summit-':'/race-')+label+'.json',JSON.stringify(report,null,2));
   }

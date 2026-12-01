@@ -22,8 +22,8 @@ function addRidge(group,id,point,width,terrain){
  const ridgeMat=terrain.cliff.clone();ridgeMat.vertexColors=true;
  const ridge=new T.Mesh(mapGround(geo,16),ridgeMat);ridge.receiveShadow=true;group.add(ridge);
 }
-export function addCircuitLandmarks(group,id,width,point,ground,terrain){
- const sites={pine:[],works:[],bluff:[]};
+export function addCircuitLandmarks(group,id,width,point,ground,terrain,night){
+ const sites={pine:[],works:[],bluff:[],terminal:[],agave:[]};
  const district=districts[id],stone=[],trim=[];
  const base=new T.MeshLambertMaterial({color:district==='forest'?0x5a4538:district==='quarry'?0x8b7054:0x536777});
  const accent=new T.MeshLambertMaterial({color:district==='forest'?0x45573e:district==='quarry'?0xcb853f:0xe7c490});
@@ -35,7 +35,8 @@ export function addCircuitLandmarks(group,id,width,point,ground,terrain){
    if(nature||i%3===0){
      const side=i%2===0?1:-1,offset=side*(width/2+18+4*Math.sin(i+id));
      const [sx,sz,heading]=point(a,offset);
-     const name=nature?(district==='forest'?(i%4?'pine':'bluff'):(i%6?'bluff':'pine')):'works';
+     const name=nature?(district==='forest'?(i%4?'pine':'bluff'):(i%6?'bluff':'pine')):((district==='town'||district==='marina')&&i%6===0?'terminal':'works');
+     if(name==='terminal')for(const k of [-1,1])sites.agave.push([sx+k*9*Math.sin(heading),ground(sx,sz),sz+k*9*Math.cos(heading),i+k,.96]);
      sites[name].push([sx,ground(sx,sz)-.12,sz,heading+Math.PI*.5+(nature?i*.19:0),name==='bluff'?1.4+(i%3)*.42:.88+(i%5)*.12]);
      continue;
    }
@@ -56,6 +57,6 @@ export function addCircuitLandmarks(group,id,width,point,ground,terrain){
    sites.pine.push([x,ground(x,z)-.1,z,a,.78+(i%6)*.13]);
  }
  addRidge(group,id,point,width,terrain);
- buildLandscape(group,sites,terrain.cliff);
+ buildLandscape(group,sites,terrain.cliff,night);
  if(stone.length)instancedBoxes(group,base,stone);if(trim.length)instancedBoxes(group,accent,trim);
 }

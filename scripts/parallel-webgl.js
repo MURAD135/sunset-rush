@@ -15,7 +15,18 @@ export function parallelWebGL(){
     replace('getProgram( material2, scene, object );','getProgram( material2, scene, object, submitted );');
     replace('getProgram( material, scene, object );','getProgram( material, scene, object, submitted );');
     replace('function getProgram( material, scene, object ) {','function getProgram( material, scene, object, submitted ) {');
-    replace('const uniforms = materialProperties.uniforms;','if ( submitted ) { submitted.add(program.program); return program; }\n const uniforms = materialProperties.uniforms;');
+    replace('let program = programs.get( programCacheKey );',`let program = programs.get( programCacheKey );
+      if (submitted && program) { submitted.add(program.program); return program; }
+      if (materialProperties.pendingUniforms?.has(programCacheKey)) {
+        materialProperties.uniforms = materialProperties.pendingUniforms.get(programCacheKey);
+        materialProperties.pendingUniforms.delete(programCacheKey);
+        materialProperties.currentProgram = undefined;
+      }`);
+    replace('materialProperties.uniforms = parameters.uniforms;',`if (submitted) {
+        (materialProperties.pendingUniforms ??= new Map()).set(programCacheKey,parameters.uniforms);
+        submitted.add(program.program); return program;
+      }
+      materialProperties.uniforms = parameters.uniforms;`);
     return {code,map:null};
   }};
 }

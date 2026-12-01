@@ -3,7 +3,7 @@ const g=9.81, radius=.335, ratios=[3.45,2.18,1.58,1.22,1,.81], finalDrive=3.62;
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function createDynamics(){
   return {gear:1,rpm:900,ax:0,ay:0,lateral:0,yawRate:0,shiftTime:0,slipAngle:0,
-    wheels:Array.from({length:4},()=>({omega:0,slip:0,load:0,fx:0,fy:0,travel:0,travelRate:0,temp:42,wear:0,damperDamage:0}))};
+    wheels:Array.from({length:4},()=>({omega:0,slip:0,contactSlip:0,load:0,fx:0,fy:0,travel:0,travelRate:0,temp:42,wear:0,damperDamage:0}))};
 }
 export function changeGear(state,delta){if(!state.shiftTime){state.gear=limit(state.gear+delta,1,6);state.shiftTime=.17;}}
 export function engineTorque(spec,rpm){
@@ -46,8 +46,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
     w.water=w.x===undefined?0:standingWater(w.x,w.z,input.rainfall);
     if(w.water&&input.onAsphalt&&!input.onAsphalt(w.x,w.z))w.water=0;
     const wetGrip=1-.28*w.water*Math.min(1,speed/38);
-    const cap=load*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
-    const lateral=cap*Math.tanh(slipAngle*7.5)*Math.min(1,speed/3);
+    // Loaded tires take a finite rolling distance to build cornering force.
+    const loadRatio=load/staticWeight,relaxation=.32+.12*Math.min(2,loadRatio);
+    const response=-Math.expm1(-Math.max(2,speed)*dt/relaxation);
+    w.contactSlip=load>0?w.contactSlip+(slipAngle-w.contactSlip)*response:0;
+    const loadSensitivity=limit(1-.065*(loadRatio-1),.84,1.08);
+    const cap=load*loadSensitivity*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
+    const lateral=cap*Math.tanh(w.contactSlip*7.5)*Math.min(1,speed/3);
     const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
     let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine)*(1-.25*(input.damage||0));
     if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;

@@ -16,6 +16,24 @@ test('oblique impacts excite yaw, roll and pitch and nose-over landings unload a
  assert.ok(s.overturned&&Number.isFinite(s.pitch)&&s.y>0);
  assert.ok(state.wheels.every(w=>w.normal===0));
 });
+test('tire force builds over rolling distance and clears on loss of contact',()=>{
+ const state=createDynamics(),input={steer:.7,gas:0,brake:0,boost:0,grip:1,engine:0,manual:true};
+ const tick=()=>{state.lateral=state.ay=state.yawRate=state.ax=0;advanceDynamics(state,cars[0],18,input,1/120);};
+ tick();const first=state.wheels[0].fy;
+ for(let n=0;n<10;n++)tick();
+ assert.ok(first>0&&state.wheels[0].fy>first*2);
+ state.wheels[0].normal=0;tick();
+ assert.equal(state.wheels[0].fy,0);assert.equal(state.wheels[0].contactSlip,0);
+});
+test('the bump stop adds support only near the end of suspension travel',()=>{
+ const load=depth=>{
+   const state=createDynamics(),flat=()=>0;
+   contactFrame(state,cars[0],0,0,0,flat,1/120);state.suspension.y=-depth;
+   contactFrame(state,cars[0],0,0,0,flat,1/120);return state.wheels[0].normal;
+ };
+ assert.ok(Math.abs(load(.06)-load(0)-2160)<.01);
+ assert.ok(load(.13)-load(.07)>4000);
+});
 test('a damaged corner loses damping during a landing and repair restores the force',()=>{
   const load=damage=>{
     const state=createDynamics(),road=()=>0;

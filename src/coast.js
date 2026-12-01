@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {mapGround} from './terrain-material.js';
-import {buildLandscape} from './landscape.js';
+import {addFerry,buildLandscape} from './landscape.js';
 import {addHeadland} from './headland.js';
 import {addQuayside} from './quayside.js';
 import { spatialBatch, instancedBoxes } from './graphics.js';
@@ -160,12 +160,22 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
   const sx=sign.getContext('2d');sx.fillStyle='#142a36';sx.fillRect(0,0,1024,128);sx.fillStyle='#ffbe70';sx.font='italic 900 65px sans-serif';sx.textAlign='center';sx.fillText('SUNSET  /  RUSH',512,86);
   const signTex=new THREE.CanvasTexture(sign);signTex.encoding=THREE.sRGBEncoding;
   const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(width+2,1.8),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));signMesh.position.set(start[0],9.5,1.45);signMesh.rotation.y=Math.PI;group.add(signMesh);
-  const shore={pine:[],bluff:[]};
+  const shore={pine:[],bluff:[],terminal:[],agave:[]};
   for(const [a,offset,type,scale] of [[.14,-22,'pine',1.28],[.20,-28,'pine',.96],[.27,26,'bluff',1.4],[.4,29,'bluff',1.1],[2.42,26,'bluff',2.2],[2.51,28,'bluff',1.7],[4.45,-24,'pine',1.35],[4.52,-27,'pine',1.13],[5.62,29,'bluff',1.9]]){
     const [x,z,angle]=point(a,Math.sign(offset)*width/2+offset);
     shore[type].push([x,ground(x,z)-.28,z,angle,scale]);
   }
-  buildLandscape(group,shore,terrain.cliff);
+  for(const a of [.125,.51,2.75]){
+    const [x,z,heading]=point(a,-width/2-28);
+    shore.terminal.push([x,ground(x,z),z,heading+Math.PI/2,1.14]);
+    for(const k of [-2,-1,0,1,2]){
+      const [px,pz,yaw]=point(a+k*.021,-width/2-17);
+      shore.agave.push([px,ground(px,pz),pz,yaw+k,1.03]);
+    }
+  }
+  buildLandscape(group,shore,terrain.cliff,night);
+  const [fx,fz,heading]=point(.21,width/2+67);
+  addFerry(group,life,fx,water.position.y,fz,heading+.17,night);
   // Painted grid boxes follow the tangent, leaving the asphalt visible inside.
   for(let row=0;row<5;row++)for(const side of [-1,1]){
     const angle=-(8+row*9+(side>0?4:0))/radial(0),q=point(angle,side*width*.22);

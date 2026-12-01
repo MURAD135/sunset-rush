@@ -36,3 +36,7 @@ The infield, verges, ridges and coastal promontories now use locally bundled ter
 ## 5.0 mountain grid and vehicle dynamics
 
 Traced the cold-start stall to synchronous WebGL program inspection in both reflection passes. The grid now submits the display and offscreen shader variants before the countdown, waits for parallel completion when available, and reuses terrain textures and circuit resources on restart. Added a localized loading state, separate impact sounds, model-specific exhaust hardware, electric aero vanes and animated Blender spectators. Wheel, sill, bumper and roof supports follow combined pitch and roll. Contact impulses affect pitch, roll and yaw. The harbour has two drivable workshop passages and traffic yields at crossings. Highland Rallycross has three weather stages with seven cars.
+
+## 5.0 passenger terminal, jetty and tire response
+
+The ferry terminal, planted promenade, floating passenger ferry and boarding deck are original Blender meshes with Cycles occlusion. Golden Coast and the open harbour share the vessel. The car instruments now show approaching shift points. Tire force builds over rolling distance and depends on normal load, tire scrub follows wheel slip, and the suspension loads progressive end stops. Two workshop lanes open the warehouse district. The WebGL precompiler retains separate uniforms for cached variants, and the tunnel point light keeps a stable shader signature at portals.

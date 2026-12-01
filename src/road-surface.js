@@ -44,7 +44,10 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
     const velocity=s.vy+s.vp*along+s.vr*lateral*cp-Math.max(-9,Math.min(9,terrainRate));
     const rest=spec.mass*9.81*(f?spec.frontWeight:1-spec.frontWeight)*.5;
     const damping=3600*Math.sqrt(springScale)*(1-(w.damperDamage||0)*.82);
-    w.normal=upright<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection-damping*velocity);
+    // Progressive elastomer stops engage in the last 45 mm of compression.
+    const stopTravel=Math.min(.13,Math.max(0,deflection-.085));
+    const bumpForce=1150000*stopTravel*stopTravel;
+    w.normal=upright<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection+bumpForce-damping*velocity);
     w.ground=h;w.compression=Math.max(-.13,Math.min(.13,deflection));
     force+=w.normal;pitchMoment+=w.normal*along;rollMoment+=w.normal*lateral*cp;contactArm+=w.normal*mountY;pitchContactArm+=w.normal*(arm*sp+mountY*cp);
     // Roof and sill corners support the chassis when it lands on its side or roof.

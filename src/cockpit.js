@@ -39,9 +39,26 @@ export function makeCockpit(){
    const needle=new T.Mesh(new T.BoxGeometry(.003,.037,.003),new T.MeshBasicMaterial({color:0xfaaa55}));
    needle.position.y=.018;pivot.add(needle);needles.push(pivot);
  }
+ // One draw call for the graduated shift lights. The buffer changes only at thresholds.
+ const shiftLights=new T.InstancedMesh(new T.BoxGeometry(.013,.004,.003),new T.MeshBasicMaterial(),7);
+ const lampFrame=new T.Matrix4(),lampColor=new T.Color();
+ for(let i=0;i<7;i++){
+   shiftLights.setMatrixAt(i,lampFrame.makeTranslation(-.075+i*.017,-.099,-.664));
+   shiftLights.setColorAt(i,lampColor.setHex(0x172424));
+ }
+ group.add(shiftLights);
+ let lastLamps=-1;
  const screen=makeWindscreen();group.add(screen.group);
  group.userData.update=(steer,speedRatio,rpmRatio,weather=0,time=0)=>{
    screen.update(weather,time);
+   const lamps=Math.max(0,Math.min(7,Math.floor((rpmRatio-.64)/.05)));
+   if(lamps!==lastLamps){
+     for(let i=0;i<7;i++){
+       const color=i>=lamps?0x172424:i<3?0x79eab0:i<5?0xffbf5a:0xff5147;
+       shiftLights.setColorAt(i,lampColor.setHex(color));
+     }
+     shiftLights.instanceColor.needsUpdate=true;lastLamps=lamps;
+   }
    wheel.rotation.z=-steer*.8;
    [speedRatio,rpmRatio].forEach((ratio,i)=>needles[i].rotation.z=2.27-4.54*Math.max(0,Math.min(ratio,1)));
  };
