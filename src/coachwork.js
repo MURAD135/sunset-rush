@@ -1,4 +1,7 @@
 import {cars} from './catalogue.js';
+import {addGTBody} from './gt-body.js';
+import fasciaKit from './assets/gt-fascia.json';
+import contactMask from './assets/gt-contact.png?inline';
 import fleet from './assets/fleet.json';
 import * as T from 'three';
 import panels from './assets/fastback.json';
@@ -71,13 +74,18 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  const name=['gt','hyper','rally','berlinetta','tourer','sportback','muscle','electric'][model];
  const hull=[panels.shell,fleet.hyper,fleet.rally,fleet.berlinetta,fleet.tourer,fleet.sportback,fleet.muscle,fleet.electric][model];
  const bodyIndices=new Uint16Array(Uint8Array.from(atob(cabins[name].bodyIndices),c=>c.charCodeAt(0)).buffer);
- const shell=mesh(panelGeometry({p:hull.p,i:new T.BufferAttribute(bodyIndices,1)}),paint);
- mesh(panelGeometry(panels.intake),carbon);
+ const shell=model?mesh(panelGeometry({p:hull.p,i:new T.BufferAttribute(bodyIndices,1)}),paint):null;
+ if(model)mesh(panelGeometry(panels.intake),carbon);
  const wheels=[],flares=[],tails=[],beams=[];
  function lamp(x,y,z,shade,size){
    const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:shade,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}));s.position.set(x,y,z);s.scale.set(size,size,1);body.add(s);return s;
  }
- for(const side of [-1,1]){
+ if(model===0){
+   addGTBody(body,{paint,glass,rubber,carbon,alloy,led,tail,reflection},opt.stripe);
+   const fasciaMats={bezel:lens,inlet:rubber,vanes:carbon,brake:tail};
+   for(const [slot,data] of Object.entries(fasciaKit))mesh(panelGeometry(data),fasciaMats[slot]);
+   for(const side of [-1,1])tails.push(lamp(side*.81,.74,-1.96,0xff2722,.12));
+ }else for(const side of [-1,1]){
    const mirror=points=>points.map(([x,y,z])=>[side*x,y,z]);
    line(mirror([[.98,.76,.83],[.991,.66,.55],[.98,.38,.36],[.979,.36,-.54],[1.005,.62,-.85],[1.02,.79,-.94]]),.009,rubber);
    slab(side*.983,.736,-.53,.028,.027,.17,carbon);
@@ -100,24 +108,28 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    // Dense aero openings remain a single batched material in the finished body.
    for(let j=0;j<6;j++)slab(side*(.38+j*.086),.365,2.22-(j*.018),.022,.12,.07,carbon);
  }
+ if(model){
  const fascia=mesh(new T.SphereGeometry(1,24,10),lens,0,.37,2.23);fascia.scale.set(.82,.13,.14);
  line([[-.82,.355,2.18],[-.61,.35,2.31],[0,.34,2.392],[.61,.35,2.31],[.82,.355,2.18]],.062,lens);
  line([[-.87,.27,2.12],[-.61,.255,2.31],[0,.25,2.41],[.61,.255,2.31],[.87,.27,2.12]],.028,carbon);
  for(const x of [-.28,-.14,0,.14,.28])slab(x,.35,2.40-Math.abs(x)*.06,.016,.066,.016,carbon);
+ }
  const outlets=[
    ['round',[-.66,.66]],['rect',[-.31,.31]],['round',[-.63]],['oval',[-.66,.66]],
    ['rect',[-.62,.62]],['round',[-.63,-.43,.43,.63]],['round',[-.75,-.54,.54,.75]],['',[]]
  ][model];
  for(const x of outlets[1]){
-   mesh(cabinGeometry(paddock[outlets[0]+'_rim']),alloy,x,.328,-2.386);
-   mesh(cabinGeometry(paddock[outlets[0]+'_bore']),rubber,x,.328,-2.386);
+   mesh(cabinGeometry(paddock[outlets[0]+'_rim']),alloy,x,.328,model?-2.386:-2.05);
+   mesh(cabinGeometry(paddock[outlets[0]+'_bore']),rubber,x,.328,model?-2.386:-2.05);
  }
  if(model===7)for(const x of [-.57,-.285,0,.285,.57])mesh(cabinGeometry(paddock.vane),carbon,x,.31,-2.30);
+ if(model){
  const diffuser=mesh(new T.SphereGeometry(1,24,12),carbon,0,.30,-2.19);diffuser.scale.set(.89,.14,.23);
  for(let j=-3;j<=3;j++)slab(j*.205,.252,-2.25,.025,.13,.30,carbon);
- if(opt.wing){const y=opt.wing===2?1.04:.89;for(const side of [-1,1])slab(side*.60,y-.055,-2.06,.035,.19,.12,carbon);
-   const foil=mesh(new T.SphereGeometry(1,20,8),opt.wing===2?carbon:paint,0,y,-2.11);foil.scale.set(1.01,.036,.17);}
- if(opt.stripe){const mat=new T.MeshStandardMaterial({color:opt.stripe,roughness:.32});for(const x of [-.10,.10])line([[x,.846,.90],[x,.81,1.30],[x,.755,1.63],[x,.655,2.00],[x,.558,2.22]],.034,mat);}
+ }
+ if(opt.wing){const y=(opt.wing===2?1.04:.89)+(model===0?.14:0);for(const side of [-1,1])slab(side*.60,y-.055,model?-2.06:-1.72,.035,.19,.12,carbon);
+   const foil=mesh(new T.SphereGeometry(1,20,8),opt.wing===2?carbon:paint,0,y,model?-2.11:-1.79);foil.scale.set(1.01,.036,.17);}
+ if(model&&opt.stripe){const mat=new T.MeshStandardMaterial({color:opt.stripe,roughness:.32});for(const x of [-.10,.10])line([[x,.846,.90],[x,.81,1.30],[x,.755,1.63],[x,.655,2.00],[x,.558,2.22]],.034,mat);}
  for(const z of [1.40,-1.40])for(const side of [-1,1]){
    const wheel=new T.Group();wheel.rotation.order='YXZ';wheel.position.set(side*.92,.44,z);car.add(wheel);wheels.push(wheel);
    const cylinder=(r,d,m,x)=>mesh(new T.CylinderGeometry(r,r,d,32).rotateZ(Math.PI/2),m,side*x,0,0,wheel);
@@ -143,10 +155,11 @@ export function buildFastback(color,opt,reflection,glow,model=0){
    batchCar(wheel);
  }
  const shadow=new T.Mesh(new T.PlaneGeometry(2.65,5.15),new T.MeshBasicMaterial({map:glow,color:0x000000,transparent:true,opacity:.68,depthWrite:false}));
- shadow.rotation.x=-Math.PI/2;shadow.position.y=.009;car.add(shadow);
- if(opt.glow){const under=shadow.clone();under.material=shadow.material.clone();under.material.color.set(opt.glow);under.material.blending=T.AdditiveBlending;under.position.y=.014;car.add(under);}
+ if(model===0){shadow.geometry.dispose();shadow.geometry=new T.PlaneGeometry(3.16,5.96);shadow.material.map=null;shadow.material.alphaMap=new T.TextureLoader().load(contactMask);shadow.material.opacity=.78;}
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=model===0?.048:.009;car.add(shadow);
+ if(opt.glow){const under=shadow.clone();under.material=shadow.material.clone();under.material.map=glow;under.material.alphaMap=null;under.material.color.set(opt.glow);under.material.blending=T.AdditiveBlending;under.position.y=.014;car.add(under);}
  for(const x of outlets[1]){
-   const flame=mesh(new T.ConeGeometry(.10,.75,9).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x6daaff,transparent:true,opacity:.75}),x,.328,-2.69);
+   const flame=mesh(new T.ConeGeometry(.10,.75,9).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x6daaff,transparent:true,opacity:.75}),x,.328,model?-2.69:-2.35);
    flame.visible=false;flares.push(flame);
  }
  for(const side of [-1,1]){
@@ -188,7 +201,7 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  }
  const leather=new T.MeshStandardMaterial({color:[0x996447,0x534841,0x8e4134,0x9b5b3a,0xb89169,0x72747b,0x603a36,0xb8b4a5][model],roughness:.82,side:T.DoubleSide});
  const cabinMats={roof:paint,glass,posts:carbon,seats:leather,dash:rubber,trim:alloy,led,stop:tail};
- for(const [key,data] of Object.entries(cabins[name])){
+ if(model)for(const [key,data] of Object.entries(cabins[name])){
    if(key==='rim'||key==='bodyIndices')continue;
    const part=mesh(cabinGeometry(data),cabinMats[key]);
    if(key==='glass'){part.castShadow=false;part.renderOrder=1;}

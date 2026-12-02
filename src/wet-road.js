@@ -12,7 +12,8 @@ export function standingWater(x,z,rainfall){
   return fill*fill*(3-2*fill)*rainfall;
 }
 
-export function wetRoadMaterial(material,rainfall,clock,fine,reflection){
+export function wetRoadMaterial(material,rainfall,clock,fine,reflection,scanned=false){
+  material.customProgramCacheKey=()=>scanned?'photographed-road':'paved-road';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{roadRain:rainfall,roadClock:clock,roadRipple:fine,roadMirror:reflection.map,mirrorAmount:reflection.amount,mirrorMatrix:reflection.matrix});
     shader.vertexShader='varying vec2 roadXZ; varying vec4 roadProjection; uniform mat4 mirrorMatrix;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -26,7 +27,7 @@ export function wetRoadMaterial(material,rainfall,clock,fine,reflection){
           diffuseColor.rgb*=1.-.52*film;
         }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.065,film);')
-      .replace('#include <normal_fragment_maps>',`${pavedNormals}
+      .replace('#include <normal_fragment_maps>',`${scanned?ShaderChunk.normal_fragment_maps:pavedNormals}
         if(film>.01){
           vec3 up=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
           normal=normalize(mix(normal,up,film*.85));

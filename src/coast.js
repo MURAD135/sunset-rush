@@ -1,23 +1,26 @@
 import * as THREE from 'three';
 import {mapGround} from './terrain-material.js';
 import {addFerry,buildLandscape} from './landscape.js';
+import {buildCoastKerbs} from './coast-kerbs.js';
+import {addTidalShelves} from './golden-coast-surfaces.js';
 import {addHeadland} from './headland.js';
 import {addQuayside} from './quayside.js';
 import { spatialBatch, instancedBoxes } from './graphics.js';
 import { createCoastLife, createWater, addPalmWind, addBoats, addBirds, addBridgeTraffic } from './environment.js';
 
-// All meshes and textures in this file are original procedural assets (MIT).
+// Original track layout with locally bundled CC0 coastal scans.
 // Static scenery is merged by material; no per-tree / per-window draw calls.
 export function buildCoast(group, { radius, width, point, radial, ground=()=>0, terrain, night=false }) {
-  let seed = 135;
+  // Preserve the existing trees and town layout independently of shoreline mesh count.
+  let seed = 4244491097;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
   const batches = new Map(),life=createCoastLife();group.userData.coast=life;
   const mat = (color, {roughness=.8,metalness=0,...options} = {}) => metalness>0 ? new THREE.MeshStandardMaterial({color,roughness,metalness,...options}) : new THREE.MeshLambertMaterial({color,...options});
   const sand = mat('#bba58e'), green = mat('#6d774d'), rock = mat('#786859');
   const red = mat('#df593b', { roughness: .45, metalness: .22 });
   const steel = mat('#654b55'), dark = mat('#253c4d'), cream = mat('#fff0c8');
-  const trunk = mat('#9b7150'), leaf = mat('#267b60', { side: THREE.DoubleSide });
-  const leafLight = mat('#5caa78', { side: THREE.DoubleSide });
+  const trunk = mat('#9b7150'), leaf = mat('#64744a', { side: THREE.DoubleSide,vertexColors:true });
+  const leafLight = mat('#8e9656', { side: THREE.DoubleSide,vertexColors:true });
   addPalmWind(leaf,life);addPalmWind(leafLight,life);
   const matrix = new THREE.Object3D();
   function add(geometry, material, x=0,y=0,z=0, rx=0,ry=0,rz=0) {
@@ -58,20 +61,16 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
   const waterMaterial=createWater(life);
   const water=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMaterial);water.rotation.x=-Math.PI/2;water.position.y=-1.1;water.renderOrder=2;group.add(water);
   group.userData.water=waterMaterial;
-  // Long, low coastline rocks. Kept off the road by a radial clearance.
-  for(let i=0;i<55;i++) {
-    const t=random()*Math.PI*2,r=radial(t)+width/2+20+random()*8;
-    const g=new THREE.IcosahedronGeometry(1,0);g.scale(2+random()*5,1+random()*2,2+random()*5);
-    add(g,rock,Math.cos(t)*r,-.5,Math.sin(t)*r,0,random()*6.28);
-  }
+  addTidalShelves(group,point,width,ground);
+  buildCoastKerbs(group,width,point,ground,terrain.cliff);
   function palm(x,z,h,angle) {
     const leanX=Math.cos(angle)*h*.12, leanZ=Math.sin(angle)*h*.12;
     beam([x,0,z],[x+leanX,h,z+leanZ],.22,trunk,7);
     const crown=[x+leanX,h,z+leanZ];
     for(let j=0;j<10;j++){
-      const a=angle+j*2.40,len=3.4+random()*1.9,positions=[],weights=[],indices=[];
+      const a=angle+j*2.40,len=3.4+random()*1.9,positions=[],weights=[],indices=[],colors=[];
       const at=(u,side,drop)=>[crown[0]+Math.cos(a)*u*len+Math.sin(a)*side,crown[1]+Math.sin(u*Math.PI)*1.15-u*u*1.6+drop,crown[2]+Math.sin(a)*u*len-Math.cos(a)*side];
-      const vertex=(p,w)=>{positions.push(...p);weights.push(w);return weights.length-1;};
+      const vertex=(p,w)=>{positions.push(...p);weights.push(w);const light=.48+.47*Math.sqrt(w);colors.push(light,light*.94,light*(.80-w*.2));return weights.length-1;};
       for(let k=0;k<16;k++){
         const u=k/17,v=(k+1)/17,half=.07+.78*Math.sin(Math.PI*(u+.04))**.65;
         for(const sign of [-1,1]){
@@ -81,7 +80,7 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
           indices.push(n,n+1,n+2,n,n+2,n+3);
         }
       }
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('windWeight',new THREE.Float32BufferAttribute(weights,1));g.setIndex(indices);g.computeVertexNormals();add(g,j%3?leaf:leafLight);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('windWeight',new THREE.Float32BufferAttribute(weights,1));g.setIndex(indices);g.computeVertexNormals();add(g,j%3?leaf:leafLight);
     }
   }
   for(let i=0;i<66;i++) {

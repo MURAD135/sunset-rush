@@ -6,7 +6,10 @@ export function createPaintProbe(renderer,scene){
   const map={value:target.texture},strength={value:0};
   let face=0,elapsed=0,ready=0;
   function bind(material){
+    const base=material.onBeforeCompile.bind(material),key=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>key+'-local-probe';
     material.onBeforeCompile=shader=>{
+      base(shader,renderer);
       shader.uniforms.localCoatMap=map;
       shader.uniforms.localCoatStrength=strength;
       shader.fragmentShader='uniform samplerCube localCoatMap; uniform float localCoatStrength;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`

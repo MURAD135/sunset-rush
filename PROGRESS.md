@@ -40,3 +40,7 @@ Traced the cold-start stall to synchronous WebGL program inspection in both refl
 ## 5.0 passenger terminal, jetty and tire response
 
 The ferry terminal, planted promenade, floating passenger ferry and boarding deck are original Blender meshes with Cycles occlusion. Golden Coast and the open harbour share the vessel. The car instruments now show approaching shift points. Tire force builds over rolling distance and depends on normal load, tire scrub follows wheel slip, and the suspension loads progressive end stops. Two workshop lanes open the warehouse district. The WebGL precompiler retains separate uniforms for cached variants, and the tunnel point light keeps a stable shader signature at portals.
+
+## 5.0 GT and Golden Coast vertical slice
+
+Captured three locked in-game camera views before and after the art pass. The GT combines fitted licensed coachwork, cabin geometry, a custom cooling grille, segmented brake lights and a Cycles contact bake with the existing drivetrain, paint, rims and suspension. Golden Coast uses a reduced photogrammetry ledge, 2K road and shore PBR scans and bank-following kerbs. The Next-Gen build drove three full laps at native 2560 × 1600. The offline GT review opens with the #gt-coast fragment and uses per-tab storage. See ASSET_LICENSES.md for source credits.

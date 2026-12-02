@@ -1,6 +1,7 @@
 import {installStreetLights} from './street-lights.js';
 import {buildHarbour,constrainHarbour,drawHarbourMap,harbourSpawn,harbourTraffic} from './harbour.js';
 import {photoMode} from './photo-mode.js';
+import {coastAsphalt} from './golden-coast-surfaces.js';
 import {createAsphalt} from './asphalt.js';
 import {normalizeSetups,normalizeSetup,setupEditor} from './car-setup.js';
 import {seriesRules,seriesPlaces,canEnterSeries,scoreSeries} from './events.js';
@@ -43,10 +44,11 @@ import { animateChassis } from './car-visuals.js';
 import { buildCoast } from './coast.js';
 import { disposeGroup, correctColors } from './resources.js';
 
-let storage;try{storage=window.localStorage;}catch{}
+const gtReview=location.hash==='#gt-coast';
+let storage;try{storage=gtReview?window.sessionStorage:window.localStorage;}catch{}
 const saves=new SaveStore(storage,{withLock:navigator.locks?fn=>navigator.locks.request('sunset-rush-profile',fn):null});
 const preferences=JSON.parse(saves.getItem('sunset-preferences')||'{}');
-const savedSession=JSON.parse(saves.getItem('sunset-session')||'null');
+const savedSession=gtReview?null:JSON.parse(saves.getItem('sunset-session')||'null');
 let recentResults=JSON.parse(saves.getItem('sunset-results')||'[]'),raceId='';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const frameBudget=new FrameBudget();let nativeBackground=false,pageHidden=false;
@@ -134,7 +136,7 @@ if(!TK.coast){
  const gr=new THREE.Mesh(mapGround(new THREE.PlaneGeometry(1400,1400).rotateX(-Math.PI/2),15),terrain.grass);
  gr.position.y=-.31;gr.receiveShadow=true;rc.add(gr);
 }
-const ring=(a,b,c,y,md,ph,mp)=>{const pos=[],uv=[],idx=[],N=200;for(let i=0;i<=N;i++){const t=RG[0]+(RG[1]-RG[0])*i/N,f=Math.hypot(rad(t),dr(t))/rad(t),p=cl(t,(a-R)*f),q=cl(t,(b-R)*f),v=i/N*R*.35;pos.push(p[0],y+ground(p[0],p[1]),p[1],q[0],y+ground(q[0],q[1]),q[1]);uv.push(0,v,1,v);if(i<N&&(!md||(i%md<md/2)==(ph==1)))idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mp===ASP?new THREE.MeshStandardMaterial({color:c,map:mp,roughnessMap:mp,bumpMap:mp,bumpScale:wxs?.009:.023,roughness:wxs?.32:.94,metalness:wxs?.26:.02,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color:c,map:mp||null,side:THREE.DoubleSide}));m.receiveShadow=true;if(mp===ASP){m.userData.road=true;roadDetail(m);}rc.add(m)};
+const ring=(a,b,c,y,md,ph,mp)=>{const pos=[],uv=[],idx=[],N=200;for(let i=0;i<=N;i++){const t=RG[0]+(RG[1]-RG[0])*i/N,f=Math.hypot(rad(t),dr(t))/rad(t),p=cl(t,(a-R)*f),q=cl(t,(b-R)*f),v=i/N*R*.35;pos.push(p[0],y+ground(p[0],p[1]),p[1],q[0],y+ground(q[0],q[1]),q[1]);if(TK.coast&&mp===ASP&&sfc===0)uv.push(0,v*4.6,W/4,v*4.6);else uv.push(0,v,1,v);if(i<N&&(!md||(i%md<md/2)==(ph==1)))idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mp===ASP?new THREE.MeshStandardMaterial({color:c,map:mp,roughnessMap:mp,bumpMap:mp,bumpScale:wxs?.009:.023,roughness:wxs?.32:.94,metalness:wxs?.26:.02,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color:c,map:mp||null,side:THREE.DoubleSide}));m.receiveShadow=true;if(mp===ASP){m.userData.road=true;roadDetail(m);}rc.add(m)};
 const wall=(o,h,c,ph)=>{const pos=[],idx=[],N=200;for(let i=0;i<=N;i++){const t=RG[0]+(RG[1]-RG[0])*i/N,f=Math.hypot(rad(t),dr(t))/rad(t),p=cl(t,o*f);const base=ground(p[0],p[1]);pos.push(p[0],base,p[1],p[0],base+h,p[1]);if(i<N&&(i%8<4)==(ph==1)&&!(TK.f&&o<0&&RB==0&&fu(t)>0))idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));m.castShadow=true;rc.add(m)};
 const ring0=(a,b,c,y)=>{const pos=[],idx=[],N=200;for(let i=0;i<=N;i++){const t=i/N*6.2832,f=Math.hypot(rad(t),dr(t))/rad(t),p=cl(t,(a-R)*f),q=cl(t,(b-R)*f);pos.push(p[0],y+ground(p[0],p[1]),p[1],q[0],y+ground(q[0],q[1]),q[1]);if(i<N)idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();rc.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide})))};
 // Sloped shoulders stitch the elevated ribbon back into the landscape.
@@ -142,7 +144,7 @@ for(const side of [-1,1]){
  const verts=[],indices=[];for(let i=0;i<=200;i++){const angle=i*Math.PI/100,f=Math.hypot(rad(angle),dr(angle))/rad(angle),a=cl(angle,side*(W/2+4)*f),b=cl(angle,side*(W/2+24)*f);verts.push(a[0],ground(a[0],a[1]),a[1],b[0],-.28,b[1]);if(i){const n=i*2;indices.push(n-2,n-1,n,n,n-1,n+1);}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const shoulder=new THREE.Mesh(mapGround(geo,15),terrain.grass);shoulder.receiveShadow=true;rc.add(shoulder);
 }
-ring(R-W/2-4,R+W/2+4,0x77736b,.015);ring(R-W/2,R+W/2,[TH[thm].as,0x8a6a45,0x5a4128][sfc],.02,0,0,ASP);[-1,1].forEach(s=>{const o=s*(W/2),o2=o+s*1.4;ring(Math.min(R+o,R+o2),Math.max(R+o,R+o2),0xe63946,.03,6,1);ring(Math.min(R+o,R+o2),Math.max(R+o,R+o2),0xf4f1ea,.03,6,0);ring(R+o-s*.7,R+o-s*.4,0xffffff,.035);wall(s*(W/2+4.2),TK.coast?.48:.9,TK.coast?0xaaa394:0xf4f1ea,1);wall(s*(W/2+4.2),TK.coast?.48:.9,TK.coast?0xb8b0a3:0xe63946,0)});ring(R-.18,R+.18,0xffe27a,.035,4,1);
+ring(R-W/2-4,R+W/2+4,0x77736b,.015);ring(R-W/2,R+W/2,[TH[thm].as,0x8a6a45,0x5a4128][sfc],.02,0,0,ASP);[-1,1].forEach(s=>{const o=s*(W/2),o2=o+s*1.4;if(!TK.coast){ring(Math.min(R+o,R+o2),Math.max(R+o,R+o2),0xe63946,.03,6,1);ring(Math.min(R+o,R+o2),Math.max(R+o,R+o2),0xf4f1ea,.03,6,0);}ring(R+o-s*.7,R+o-s*.4,0xffffff,.035);if(!TK.coast){wall(s*(W/2+4.2),.9,0xf4f1ea,1);wall(s*(W/2+4.2),.9,0xe63946,0)}});ring(R-.18,R+.18,0xffe27a,.035,4,1);
 const sl=new THREE.Mesh(new THREE.BoxGeometry(W,.05,1.6),new THREE.MeshBasicMaterial({color:0xffffff}));sl.position.set(rad(0),.05,0);rc.add(sl);
 if(TK.coast){CRB=CRH=null;CR=[];IT.length=BP.length=PD.length=0;buildCoast(rc,{radius:R,width:W,point:cl,radial:rad,ground,terrain,night:!!TH[thm].night});correctColors(rc);return;}
   addCircuitLandmarks(rc,TR.indexOf(TK),W,cl,ground,terrain,!!TH[thm].night);
@@ -544,9 +546,14 @@ function applyResolution(scale=1){
 }
 function roadDetail(mesh){
   const high=ql===3||ql===4||ql>=6;
-  const map=ql===7?(referenceAsphalt??=createAsphalt(4096)):high?(detailedAsphalt??=createAsphalt()):ASP;
-  mesh.material.map=mesh.material.bumpMap=map;
-  const orm=ql===7?(pavementORM??=surfaceMap()):null;
+  const scanned=TK.coast&&!harbourDrive&&sfc===0&&high?coastAsphalt():null;
+  const map=scanned?scanned.map:ql===7?(referenceAsphalt??=createAsphalt(4096)):high?(detailedAsphalt??=createAsphalt()):ASP;
+  mesh.material.map=map;mesh.material.bumpMap=scanned?null:map;
+  if(TK.coast&&!harbourDrive){
+    mesh.userData.originalTint??=mesh.material.color.clone();
+    if(scanned)mesh.material.color.setRGB(.23,.24,.25);else mesh.material.color.copy(mesh.userData.originalTint);
+  }
+  const orm=scanned?scanned.orm:ql===7?(pavementORM??=surfaceMap()):null;
   mesh.material.roughnessMap=orm||map;mesh.material.aoMap=orm;mesh.material.aoMapIntensity=.48;
   mesh.material.metalness=0;
   if(!mesh.geometry.attributes.uv2)mesh.geometry.setAttribute('uv2',mesh.geometry.attributes.uv);
@@ -555,11 +562,11 @@ function roadDetail(mesh){
     pavementNormal.wrapS=pavementNormal.wrapT=THREE.RepeatWrapping;
     pavementNormal.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());
   }
-  const normal=ql===7?pavementNormal:null;
+  const normal=scanned?scanned.normal:ql===7?pavementNormal:null;
   if(mesh.material.normalMap!==normal){
     mesh.material.normalMap=normal;mesh.material.normalScale.set(.35,.35);mesh.material.needsUpdate=true;
   }
-  wetRoadMaterial(mesh.material,roadRain,roadClock,roadRipple,reflectedRoad);
+  wetRoadMaterial(mesh.material,roadRain,roadClock,roadRipple,reflectedRoad,!!scanned);
 }
 function applyQuality(){
   rc.traverse(mesh=>{if(mesh.userData.road)roadDetail(mesh);});
@@ -1012,6 +1019,7 @@ if(savedSession){
   for(const [id,index] of Object.entries({df:dif,tk:trk,wx:wxs,sf:sfc,tz:thm,lp:[2,3,5].indexOf(lps),fn:opt.fin,wg:opt.wing,sp:[0,'#ffffff','#111111','#ffb547'].indexOf(opt.stripe),rm:['#c9ccd6','#111111','#ffb547','#e63946','#3a86ff'].indexOf(opt.rim),gl:[0,'#00e5ff','#ff2ec4','#7cff4f'].indexOf(opt.glow),sw:cols.findIndex(([c])=>c===col)}))markSelection(id,index);
   tgs('tgGh',GHON);trrUi();
 }
+if(gtReview){QA=0;SHD=1;reducedEffects=false;simcade=true;markSelection('driveMode',2);setQ(7);}
 equipped={car:ty,color:col,opt:{...opt}};comparison=ty;shopReady=true;
 correctColors(gar);setMode('garage');showMenu();requestAnimationFrame(frame);
 
@@ -1024,7 +1032,7 @@ saves.beforeFlush=()=>{svu();svs();saves.setItem('sunset-session',JSON.stringify
 installSaveUI(saves,{document,window});
 setInterval(()=>{if(!document.hidden&&!nativeBackground&&!pageHidden)saves.requestFlush();},5000);
 bindLifecycle({document,window,nativeApp:window.SunsetRushNative?.app,save:()=>saves.requestFlush(),silence:()=>audio?.suspend(),onActivity:(active,source)=>{if(source==='native')nativeBackground=!active;if(source==='page')pageHidden=!active;frameBudget.reset();last=performance.now();simulationClock.reset();poses.reset();},pause:()=>{if(mode==='race'&&state!=='done'&&!paused)pauseRace();}});
-addEventListener('storage',event=>saves.observe(event.key));
+addEventListener('storage',event=>{if(!gtReview||event.storageArea===storage)saves.observe(event.key);});
 $('sSet').addEventListener('click',event=>{if(!event.target.closest('#saveImport,#saveExport,#savePrevious,#saveDamaged,#saveFile'))saves.requestFlush();});
 for(const id of ['gBot','gTop']){$(id).addEventListener('click',()=>saves.requestFlush());$(id).addEventListener('input',()=>saves.setItem('sunset-session',JSON.stringify(sessionSnapshot())));}
 for(const id of ['snd','cmb'])$(id).addEventListener('click',()=>saves.requestFlush());
