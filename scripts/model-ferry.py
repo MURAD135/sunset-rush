@@ -42,7 +42,7 @@ def rod(a,b,r,slot,sides=8):
     skin([[tuple(p+r*(u*math.cos(i*math.tau/sides)+v*math.sin(i*math.tau/sides))) for i in range(sides)] for p in (a,b)],slot)
 
 def finish(name,offset):
-    assets[name]=bake_mesh(name,offset,points,faces,slots,palette)
+    assets[name]=bake_mesh(name,offset,points,faces,slots,palette,(wood,copper) if name=='walkway' else ())
     points.clear();faces.clear();slots.clear()
 
 # A fine entry and hard chines taper separately on each demi-hull.

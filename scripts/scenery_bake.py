@@ -15,7 +15,7 @@ def setup_cycles(samples=12):
     scene.cycles.device='GPU'
     scene.render.bake.target='VERTEX_COLORS'
 
-def bake_mesh(name,offset,points,faces,slots,palette):
+def bake_mesh(name,offset,points,faces,slots,palette,timber_slots=()):
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata([(x,-z,y) for x,y,z in points],[],faces);mesh.update()
     obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
@@ -31,7 +31,10 @@ def bake_mesh(name,offset,points,faces,slots,palette):
     bpy.ops.object.bake(type='AO')
     mesh.calc_loop_triangles()
     lookup={};verts=[];indices=[]
-    for tri in mesh.loop_triangles:
+    triangles=sorted(mesh.loop_triangles,key=lambda tri: tri.material_index in timber_slots) if timber_slots else mesh.loop_triangles
+    timber_start=None
+    for tri in triangles:
+        if timber_start is None and tri.material_index in timber_slots:timber_start=len(indices)
         rgb=mesh.materials[tri.material_index].diffuse_color
         for vi,li in zip(tri.vertices,tri.loops):
             light=.47+.53*min(1,max(0,ao.data[li].color[0]))
@@ -40,6 +43,7 @@ def bake_mesh(name,offset,points,faces,slots,palette):
             indices.append(lookup[k])
     enc=lambda b:base64.b64encode(b).decode()
     packed=[enc(b''.join(verts)),enc(struct.pack('<'+'H'*len(indices),*indices))]
+    if timber_start is not None:packed.append(timber_start)
     print(name,len(indices)//3,'triangles')
     return packed
 
