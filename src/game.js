@@ -851,7 +851,7 @@ function toggleReverse(){
 }
 $('reverseGear').onclick=toggleReverse;
 addEventListener('keydown',event=>{if(event.code==='KeyV'&&!event.repeat)toggleReverse();});
-function shift(delta){if(dynamicRace&&mode==='race'&&manual&&!paused&&ty!==7)changeGear(dynamics,delta);}
+function shift(delta){if(dynamicRace&&mode==='race'&&manual&&!paused&&ty!==7)changeGear(dynamics,delta,handling?.shift);}
 $('gearUp').onclick=()=>shift(1);$('gearDown').onclick=()=>shift(-1);
 addEventListener('keydown',e=>{if(!e.repeat){if(e.code==='BracketRight')shift(1);if(e.code==='BracketLeft')shift(-1)}});
 

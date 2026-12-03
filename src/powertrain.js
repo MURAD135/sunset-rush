@@ -1,11 +1,12 @@
 import {standingWater} from './wet-road.js';
 const g=9.81, radius=.335, ratios=[3.45,2.18,1.58,1.22,1,.81], finalDrive=3.62;
+const gtRatios=[3.32,2.22,1.63,1.28,1.03,.84];
 const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function createDynamics(){
   return {gear:1,rpm:900,ax:0,ay:0,lateral:0,yawRate:0,shiftTime:0,slipAngle:0,
     wheels:Array.from({length:4},()=>({omega:0,slip:0,contactSlip:0,load:0,fx:0,fy:0,travel:0,travelRate:0,temp:42,wear:0,damperDamage:0}))};
 }
-export function changeGear(state,delta){if(!state.shiftTime){state.gear=limit(state.gear+delta,1,6);state.shiftTime=.17;}}
+export function changeGear(state,delta,duration=.17){if(!state.shiftTime){state.gear=limit(state.gear+delta,1,6);state.shiftTime=duration;}}
 export function engineTorque(spec,rpm){
   const n=limit(rpm/spec.redline,0,1);
   if(spec.drive==='AWD'&&spec.redline>10000)return spec.torque*Math.min(1,.37/Math.max(.01,n));
@@ -16,16 +17,25 @@ export function advanceDynamics(state,spec,speed,input,dt){
   const tuning=input.tuning;
   const {wheels}=state,ev=spec.redline>10000,split=spec.drive==='AWD'?.5:spec.drive==='FWD'?1:0;
   const wheelSpeed=(wheels[0].omega+wheels[1].omega)*.5*split+(wheels[2].omega+wheels[3].omega)*.5*(1-split);
-  let ratio=ev?8.4*(input.finalDrive??finalDrive)/finalDrive:ratios[state.gear-1]*(input.finalDrive??finalDrive);
+  const transmission=tuning?gtRatios:ratios;
+  const follow=(from,to,tau)=>from+(to-from)*-Math.expm1(-dt/tau);
+  const gas=state.throttle=tuning?follow(state.throttle??0,input.gas,tuning.throttleTime):input.gas;
+  const brake=state.brake=tuning?follow(state.brake??0,input.brake,tuning.brakeTime):input.brake;
+  const hand=state.hand=tuning?follow(state.hand??0,Number(input.handbrake||0),input.handbrake?.048:.082):Number(input.handbrake||0);
+  let ratio=ev?8.4*(input.finalDrive??finalDrive)/finalDrive:transmission[state.gear-1]*(input.finalDrive??finalDrive);
   state.rpm=limit(wheelSpeed*ratio*30/Math.PI,ev?0:900,spec.redline);
   state.shiftTime=Math.max(0,state.shiftTime-dt);
   if(!input.reverse&&!ev&&!input.manual&&!state.shiftTime){
-    if(state.rpm>spec.redline*.9&&state.gear<6)changeGear(state,1);
-    else if(state.rpm<spec.redline*.35&&state.gear>1)changeGear(state,-1);
-    ratio=ratios[state.gear-1]*(input.finalDrive??finalDrive);
+    if(state.rpm>spec.redline*(tuning?.92:.9)&&state.gear<6)changeGear(state,1,tuning?.shift);
+    else if(state.rpm<spec.redline*(tuning?(gas>.65?.48:.31):.35)&&state.gear>1)changeGear(state,-1,tuning?.shift);
+    ratio=transmission[state.gear-1]*(input.finalDrive??finalDrive);
   }
   if(input.reverse)ratio=ev?8.4:3.16*finalDrive;
   const steer=input.steer*(1-.16*(input.damage||0))*.48/(1+speed*.042);
+  state.steerAngle=steer;
+  // Stock GT V6, normalized at the rated torque peak. No extra boost hardware.
+  const n=state.rpm/spec.redline;
+  const torque=tuning&&!ev?spec.torque*(1-.88*(n-.51)**2)*tuning.engineResponse:engineTorque(spec,state.rpm);
   const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
   const cg=(spec.cg??.49)+(input.rideHeight||0);
   const pressure=.5*1.225*speed*speed,wing=input.wing||0;
@@ -56,12 +66,16 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const slipDemand=w.contactSlip*(tuning?.cornering??7.5)*Math.min(1,speed/3);
     let lateral=tuning?0:cap*Math.tanh(w.contactSlip*7.5)*Math.min(1,speed/3);
     const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
-    let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine)*(1-.25*(input.damage||0));
-    if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;
+    let driveTorque=torque*ratio*.91*(isFront?split:1-split)*.5*gas*(1+.05*input.engine)*(1-.25*(input.damage||0));
+    if(state.rpm>=spec.redline*.998)driveTorque=0;
+    if(state.shiftTime)driveTorque*=tuning?Math.max(0,1-state.shiftTime/(tuning.shift*.4)):0;
+    if(tuning&&input.assisted&&input.aids?.[1]!==false&&speed<9){
+      driveTorque=Math.min(driveTorque,cap*radius*(1.4+.02*speed));
+    }
     // Closed throttle back-drives the motor through the engaged gear.
     if(!state.shiftTime && wheelSpeed>3){
-      const dragTorque=spec.torque*(ev?.115:.036)*(state.rpm/spec.redline);
-      driveTorque-=dragTorque*ratio*(isFront?split:1-split)*.5*(1-input.gas);
+      const dragTorque=spec.torque*(ev?.115:tuning?.055:.036)*(state.rpm/spec.redline);
+      driveTorque-=dragTorque*ratio*(isFront?split:1-split)*.5*(1-gas);
     }
     driveTorque*=1-(input.clutch||0);
     driveTorque-=side*locking[isFront?0:1];
@@ -70,8 +84,8 @@ export function advanceDynamics(state,spec,speed,input,dt){
     // Integrate wheel inertia faster than the chassis to resolve low-speed slip.
     for(let n=0;n<8;n++){
       w.slip=(w.omega*radius-speed)/Math.max(2,speed);
-      const brakeTorque=(isFront?(input.bias??.65):1-(input.bias??.65))*input.brake*spec.mass*g*radius*.68+(!isFront&&input.handbrake?1600:0);
-      const abs=input.assisted&&input.aids?.[0]!==false&&w.slip<-.13?.28:1,tc=input.assisted&&input.aids?.[1]!==false?1/(1+Math.max(0,w.slip-.12)*5):1;
+      const brakeTorque=(isFront?(input.bias??.65):1-(input.bias??.65))*brake*spec.mass*g*radius*.68+(isFront?0:hand*(tuning?.handTorque??1600));
+      const abs=input.assisted&&input.aids?.[0]!==false&&w.slip<-.13?.28:1,tc=input.assisted&&input.aids?.[1]!==false?1/(1+Math.max(0,w.slip-(tuning?.155:.12))*5):1;
       let fx;
       if(tuning){
         // Project the two slip demands together onto the available contact force.
@@ -98,8 +112,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
   state.yawRate+=moment/(spec.mass*spec.wheelbase**2*(tuning?.yawInertia??.22))*dt;
   if(input.assisted&&input.aids?.[2]!==false){
     const saturation=limit((Math.abs(state.slipAngle)-.055)/.18,0,1);
-    const damping=tuning?.yawDamping??.9;
-    state.yawRate*=Math.exp(-(damping+(tuning?5*saturation:0))*dt);
+    if(tuning){
+      // Let the rear rotate on entry. Restore alignment as the handbrake is released.
+      const gain=tuning.assist*saturation*(4.8-2.1*hand);
+      const target=limit(state.slipAngle*1.7,-.5,.5);
+      state.yawRate*=Math.exp(-.83*tuning.assist*dt);
+      state.yawRate=follow(state.yawRate,target,1/Math.max(1e-9,gain));
+    }else state.yawRate*=Math.exp(-.9*dt);
   }
   if(tuning&&dt>0){
     // Rotate velocity into the new body frame without manufacturing lateral energy.

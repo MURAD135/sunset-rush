@@ -7,6 +7,15 @@ import {advanceDynamics,createDynamics} from '../src/powertrain.js';
 import {contactFrame} from '../src/road-surface.js';
 import {cars} from '../src/catalogue.js';
 
+test('Sport transfers power in the first tick and recovers after a real slide on both surfaces',()=>{
+ for(const wet of [false,true]){
+   const original=handlingBench(null,wet),sport=handlingBench(handlingProfile(),wet);
+   assert.equal(sport.throttleMs,original.throttleMs);
+   assert.ok(sport.peakSlip>8&&sport.peakSlip<25&&sport.recoveryMs<original.recoveryMs);
+   assert.ok(sport.brakingM<original.brakingM&&sport.to100<original.to100);
+   if(!wet)assert.ok(sport.halfSecondKmh>original.halfSecondKmh);
+ }
+});
 test('GT contacts share the friction budget and transfer load to the outside springs',()=>{
  const s=createDynamics(),tuning=handlingProfile(),spec=cars[0];
  for(const w of s.wheels)w.omega=20/.335;
