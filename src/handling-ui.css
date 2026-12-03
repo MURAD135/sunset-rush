@@ -1,0 +1,16 @@
+#gtProfiles,#gtSetup form,#gtSetup label{display:flex;align-items:center;gap:12px}
+#gtProfiles{pointer-events:auto;flex-wrap:wrap;justify-content:center;color:#ffda98;font:700 12px system-ui}
+#gtProfiles select,#gtProfiles button,#gtSetup button{font:700 14px system-ui;border:1px solid #ffffff47;border-radius:9px;color:white;background:#172737;padding:8px 14px;cursor:pointer;min-height:36px}
+#gtPauseMode{width:100%;padding:10px 14px;border-radius:10px;font:700 15px system-ui;margin-bottom:8px}
+#gtPauseMode,#gtProfiles select{background:#ffc15f;color:#132033}
+#gtSetup{margin:auto;width:min(490px,94vw);max-height:88vh;box-sizing:border-box;overflow:auto;background:#111e2c;color:#f7fafc;border:1px solid #66829c;border-radius:18px;padding:22px;font:15px/1.55 system-ui}
+#gtLive{position:fixed;z-index:25;left:16px;top:25%;background:#091521da;border-left:3px solid #ffd18a;border-radius:8px;padding:12px 16px;color:#ecf7ff;font:13px/1.55 Consolas,monospace;pointer-events:none}
+#gtSetup table{width:100%;font:12px/1.7 system-ui;border-collapse:collapse;margin-top:10px;text-align:right}
+#gtSetup td:first-child{text-align:left}#gtSetup tr:nth-child(even){background:#ffffff0b}#gtSetup th{color:#ffcc76}
+#gtSetup::backdrop{background:#030812be}
+#gtSetup form{justify-content:space-between;color:#ffcc76;letter-spacing:.1em}
+#gtSetup p{color:#b2c7d2}
+#gtSetup label{justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff1c}
+#gtSetup input{width:36%;accent-color:#ffbf55;margin-right:auto}
+#gtSetup output{direction:ltr;min-width:45px;color:#ffce83;font:14px monospace}
+@media(max-width:850px){#gtProfiles b{display:none}#gtProfiles{gap:4px}#gtProfiles select,#gtProfiles button{font-size:12px;padding:4px 7px}}

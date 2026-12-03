@@ -15,7 +15,8 @@ try{
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});await page.waitForFunction(()=>__sunset.audio().state==='suspended');
  const hidden=await page.evaluate(()=>__sunset.power().rendered);await page.waitForTimeout(500);assert.equal(await page.evaluate(()=>__sunset.power().rendered),hidden);
  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});await page.locator('#pzR').click();await page.waitForFunction(()=>__sunset.audio().state==='running');checks.push('web visibility suspends rendering/audio and returns without suspended-time catch-up');
- await page.locator('#snd').click();await page.waitForFunction(()=>__sunset.audio().state==='suspended');checks.push('muting suspends audio processing without allocating new sources');assert.equal((await page.evaluate(()=>__sunset.audio())).sources,6);
+ const sourceCount=await page.evaluate(()=>__sunset.audio().sources);
+ await page.locator('#snd').click();await page.waitForFunction(()=>__sunset.audio().state==='suspended');checks.push('muting suspends audio processing without allocating new sources');assert.equal((await page.evaluate(()=>__sunset.audio())).sources,sourceCount);
  const budget=await page.evaluate(async()=>{const{FrameBudget}=await import('/src/frame-budget.js');return[60,120,144].map(hz=>{const gate=new FrameBudget();for(let i=0;i<hz;i++)gate.accept(i*1000/hz);return{callbackHz:hz,idleFrames:gate.rendered};});});
  assert.deepEqual(errors,[]);await mkdir('artifacts/phase3',{recursive:true});await writeFile('artifacts/phase3/power.json',JSON.stringify({checks,errors,before,after,budget,note:'Synthetic native/web background events in Chromium SwiftShader; scheduler counts, not physical energy or FPS measurements.'},null,2));console.log({checks,budget,errors});
 }finally{await browser.close();}

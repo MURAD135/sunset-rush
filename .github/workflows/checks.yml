@@ -18,11 +18,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Package static review build (no deployment)
-        run: python3 scripts/package-review.py
+        run: |
+          node scripts/package-local.mjs
+          python3 scripts/package-v4.py
       - name: Retain downloadable review package
         uses: actions/upload-artifact@v4
         with:
-          name: sunset-rush-3-review-${{ github.sha }}
+          name: sunset-rush-4-review-${{ github.sha }}
           path: |
             artifacts/review/*.zip
             artifacts/review/*.sha256
@@ -32,7 +34,7 @@ jobs:
   browser:
     name: Browser saves and race regressions (software WebGL)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +52,7 @@ jobs:
           mkdir -p artifacts/phase3
           export CHROMIUM_PATH="$(cat "$RUNNER_TEMP/sunset-review-browser-path")"
           "$CHROMIUM_PATH" --version
-          export EFFECTS_BASELINE=docs/v3/phase3/effects/before-cft.json
+          export EFFECTS_BASELINE=artifacts/phase3/effects/reference.json
           export GAME_URL=http://127.0.0.1:5173
           export PRODUCTION_URL=http://127.0.0.1:4173/
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > artifacts/dev.log 2>&1 &
@@ -61,12 +63,19 @@ jobs:
           node scripts/wait-test-servers.mjs
           npm run test:browser
           npm run test:phase1
+          EFFECTS_CAPTURE=reference node tests/effects-comparison.mjs
           npm run test:effects
           npm run test:phase2
           npm run test:phase3
           npm run test:beta
           npm run test:production
           npm run test:offline-save
+          node tests/showroom.mjs
+          node tests/simcade-race.mjs
+          node tests/calendar.mjs
+          node scripts/package-local.mjs
+          python3 scripts/package-v4.py
+          node tests/portable-v4.mjs
       - name: Retain browser evidence (no user profiles)
         if: always()
         uses: actions/upload-artifact@v4

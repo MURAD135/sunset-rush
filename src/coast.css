@@ -23,3 +23,52 @@ h1{font-size:clamp(42px,5.8vw,88px);line-height:.98;letter-spacing:-4px;font-wei
 /* Optional diagnostics; no GPU memory estimate is fabricated. */
 #fp{white-space:pre;direction:ltr;line-height:1.45;background:#081d29df;padding:9px 12px;border-radius:8px;max-width:calc(100vw - 16px);font-size:10px}
 #ql{flex-wrap:wrap}#ql button{min-width:60px}
+
+/* Showroom keeps an uninterrupted orbit surface beside the inventory. */
+#gTop .p,#gBot .p{background:#112329f2;color:#f5f2e8;border:1px solid #8ca69f55;border-radius:14px;box-shadow:0 12px 48px #07121944}
+#gTop .chip{background:#293e41;color:#ffe0a2}#gBot .p{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#gBot .seg button,#gTop .mini button{color:#f3f3e7;background:#273b40;border:1px solid #53707580}
+#gBot .seg button.on,#gTop .mini button.on{background:#ffd590;color:#1b2326}
+#specName{font:650 clamp(22px,2.2vw,36px)/1.15 system-ui;margin:0 0 5px;letter-spacing:-.035em}
+#specValues{font:500 12px/1.6 system-ui;color:#b5cac7;text-align:start}.spec-header{padding:2px 0 18px}
+.shop-details,.shop-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.shop-details{padding:12px 0;border-top:1px solid #71878355;font-size:13px}.shop-details select{background:#203337;color:#fff;border:1px solid #607778;padding:4px;border-radius:4px}
+#quote{font-size:14px;font-weight:650;color:#ffe0a2;margin:4px 0 10px}
+.shop-actions button{flex:1;color:#effaf6;background:#27464a;border:1px solid #718783;font-weight:650;border-radius:8px;padding:8px 12px}#buyItem{background:#ffe2a7;color:#151f23}
+#gBot button:disabled{opacity:.48;cursor:default}#raceReason{display:block;margin-top:9px;color:#f0d4b6}
+#start{margin-top:10px}#gBot .st{display:none}
+@media(min-width:960px){#gTop{left:20px;right:auto;top:16px;transform:none;width:310px}#gBot{left:auto;right:24px;top:50%;bottom:auto;transform:translateY(-50%);width:min(36vw,420px)}#gBot .p{padding:23px;max-height:83vh}#gBot .seg{justify-content:flex-start}#gBot .sw{justify-content:flex-start}}
+@media(max-width:959px){#gBot{width:calc(100% - 20px);padding:6px 0}#gBot .p{max-height:43vh;padding:12px}#gTop{width:calc(100% - 20px);padding:6px 0}#gTop .s,#gTop .mini{display:none}.spec-header{padding-bottom:7px}#gBot .sw button{height:28px;width:28px}#gBot .sw{gap:6px}}
+
+#driveTelemetry{font:600 14px/1.4 system-ui;color:#ffe0a2}#wheelReadout{font:11px/1.5 monospace;color:#fff;background:#102027da;padding:8px;text-align:left}#gearControls{position:fixed;z-index:4;inset-inline-end:18px;top:42%}#gearControls button{background:#223a40;color:white;padding:6px 12px;border-radius:7px}
+
+.sound-mix{display:grid;gap:6px;margin:8px 0}.sound-mix label{display:flex;align-items:center;justify-content:space-between}.sound-mix input{accent-color:#edb371}#gBot #cs{flex-wrap:wrap}#gBot #cs button{flex:1 1 20%;min-width:64px}#customQuality{padding:12px 0;font-size:14px}
+
+.calendar section{border-block-start:1px solid #53686b;padding:12px 0}.calendar h4{font-size:20px;margin:4px 0}.calendar small{float:inline-end;color:#bac9c7}.calendar p{color:#e8c48c}.calendar button{text-align:start}.hero h1{letter-spacing:-.06em}.hero p{font-size:16px}.menu-links{flex-wrap:wrap}html[dir=rtl] #menu .hero,html[dir=rtl] .calendar{direction:rtl;text-align:start}.hero h1{direction:ltr;text-align:left}
+
+#exitReplay{position:fixed;z-index:9;bottom:7%;inset-inline-end:5%;background:#193139;color:#fff;border:1px solid #afc8be;padding:.8em 1.3em;border-radius:.5em}
+
+#gBot #cs button{white-space:normal;overflow-wrap:break-word;line-height:1.2;min-height:38px;padding:6px 3px}
+
+#hud .bar .chips,#hud .bar>.chip,#raceTitle{background:rgba(14,32,40,.78);border-radius:7px;padding:6px 10px;color:#fff7e9}#hud .chip small,#raceTitle b{opacity:1}#keysHelp{text-shadow:0 1px 3px #081923}
+
+#reverseGear{position:fixed;z-index:4;inset-inline-end:18px;top:52%;background:#193139;color:white;border-radius:7px;padding:7px 12px}
+
+#wheelSettings{padding:.6em 0}#wheelSettings output{display:block;margin:.5em 0}#wheelSettings button,#wheelSettings select{margin:3px;padding:5px 9px}#wheelSettings label{display:block}#individualAssists{display:flex;gap:8px}
+
+#carSetup{display:grid;gap:8px;margin-block:12px}#carSetup label{display:grid;grid-template-columns:1fr 25% 52px;align-items:center;gap:6px;font-size:12px}#carSetup input{width:100%}#carSetup output{direction:ltr;color:#ffdb9b}
+
+#photoStudio{position:fixed;z-index:10;bottom:4%;inset-inline-end:3%;background:#10272dec;color:#fff;padding:14px;border-radius:10px;max-width:94vw}#photoStudio label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:6px 0}#photoStudio button{margin:4px;padding:6px 12px}
+.hero .developer-credit{margin-block:8px;color:#f5e9d4;font-size:clamp(12px,1vw,15px);line-height:1.35;text-shadow:0 1px 4px #142832}.developer-credit span{margin-inline-end:.35em}
+
+#raceLoading:not([hidden]) {
+  position:fixed; inset:0; z-index:15; display:grid; place-content:center; gap:.7em;
+  background:rgba(14,23,29,.88); color:#f3e6d4; text-align:center; pointer-events:none;
+  font-size:clamp(1rem,2vw,1.45rem); font-weight:700;
+}
+#raceLoading:not([hidden])::after {
+  content:""; width:7em; height:2px; background:linear-gradient(90deg,transparent,#ffc17f,transparent);
+  animation:grid-wait .9s ease-in-out infinite alternate;
+}
+@keyframes grid-wait {to {transform:scaleX(.4);opacity:.5}}
+@media(prefers-reduced-motion:reduce){#raceLoading:not([hidden])::after{animation:none}}

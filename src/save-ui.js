@@ -1,8 +1,8 @@
 // Local backup controls. Restoring requires an explicit player confirmation and reload.
 import {GuestProfile} from './guest-profile.js';
-export function installSaveUI(store,{document,window}){
+export function installSaveUI(store,{document,window,guestStore}){
   const $=id=>document.getElementById(id);
-  let guestStorage;try{guestStorage=window.localStorage;}catch{}
+  let guestStorage;try{guestStorage=guestStore===undefined?window.localStorage:guestStore;}catch{}
   const guest=new GuestProfile(guestStorage),guestCopy={ar:['ملف ضيف محلي على هذا الجهاز','اللعب المحلي دون حساب','تعذر حفظ ملف الضيف'],en:['Local guest profile on this device','Local play without an account','Guest profile could not be saved'],fr:['Profil invité local sur cet appareil','Jeu local sans compte','Profil invité non enregistré'],es:['Perfil de invitado local en este dispositivo','Juego local sin cuenta','No se pudo guardar el perfil invitado']};
   const showGuest=()=>{const text=guestCopy[document.documentElement.lang]||guestCopy.en;const exists=!!guest.load();$('guestStatus').textContent=text[exists?0:1];$('guestCreate').disabled=exists;};
   $('guestCreate').onclick=()=>{try{guest.create();showGuest();}catch{$('guestStatus').textContent=(guestCopy[document.documentElement.lang]||guestCopy.en)[2];}};showGuest();

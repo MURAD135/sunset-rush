@@ -7,6 +7,13 @@ try{
  const page=await browser.newPage({viewport:{width:960,height:600},deviceScaleFactor:1});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGL|shader|THREE/.test(m.text()))errors.push(m.text());});
  await page.addInitScript(()=>{let seed=135;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);});
  await page.route('**/src/game.js*',async route=>{const response=await route.fetch(),source=(await response.text()).replace('  rd.render(sc,cam);','  if(!window.__freezeRender)rd.render(sc,cam);');await route.fulfill({response,body:source+`\nif(window.__sunset){window.__freezeRender=true;__sunset.particles=()=>({active:particles.life.filter(x=>x>0).length,budget:particles.budget,logical:Array.from(particles.position),shown:Array.from(particles.mesh.geometry.attributes.position.array),geometries:rd.info.memory.geometries,textures:rd.info.memory.textures,programs:rd.info.programs.length,calls:rd.info.render.calls,triangles:rd.info.render.triangles});__sunset.effectsDraw=(refresh=true)=>{shadowTime=refresh?Infinity:0;__sunset.render();};__sunset.sparkTest=()=>{burst(P.x,P.z);for(let i=0;i<12;i++)pUpd(1/60);};}`});});
+ if(label==='reference'){
+   await page.route('**/src/effects.js*',async route=>{
+     const response=await route.fetch(),src=await response.text();
+     const hook='present(alpha=this.alpha){';assert.ok(src.includes(hook));
+     await route.fulfill({response,body:src.replace(hook,hook+'alpha=1;')});
+   });
+ }
  await page.goto((process.env.GAME_URL||'http://127.0.0.1:5173')+'/?test=1');await page.waitForFunction(()=>window.__sunset?.particles);await page.addStyleTag({content:'#pp{visibility:hidden}'});
  await page.evaluate(()=>{__sunset.quality(1);__sunset.start();__sunset.step(190);__sunset.step(80,{g:1});__sunset.step(40,{g:1,h:1,r:1});});
  for(const name of ['drift','nitro','sparks']){

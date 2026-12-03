@@ -1,6 +1,12 @@
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 // Sport adds faster centering/countersteer. Classic remains the exact legacy response.
-export function steeringResponse(current,target,speed,drift,dt,sport=false){
+export function steeringResponse(current,target,speed,drift,dt,sport=false,tuning=null,source='keyboard'){
+  if(tuning){
+    if(source==='wheel')return target;
+    const turnRate=source==='pad'?26:tuning.rate/(1+.012*Math.max(0,speed-24));
+    const rate=target*current<0?23:Math.abs(target)<.01?tuning.centering:drift?Math.max(17,turnRate):turnRate;
+    return current+(target-current)*-Math.expm1(-dt*rate);
+  }
   if(!sport)return current+(target-current)*Math.min(1,dt*8);
   const rate=target*current<0?16:Math.abs(target)<.05?13:drift?11:10;
   return current+(target-current)*(1-Math.exp(-rate*dt));
@@ -23,6 +29,8 @@ export class RivalPlanner {
         // Traffic occupies the same road even when lap counters differ. Keep
         // unwrapped race progress authoritative; wrap only this local decision.
         if(Number.isFinite(loopLength)&&loopLength>0)gap-=Math.round(gap/loopLength)*loopLength;
+        const crosses=(other.lane-self.lane)*(other.lane-lane)<0;
+        if(crosses&&Math.abs(gap+(other.speed-self.speed)*.55)<8)score-=110;
         if(Math.abs(other.lane-lane)>3.1)continue;
         // Leave room for a car approaching from behind; avoid cutting across side-by-side cars.
         if(gap>-9&&gap<7)score-=100;
@@ -33,4 +41,21 @@ export class RivalPlanner {
     }
     this.lane=chosen;this.speedLimit=limit;
   }
+}
+
+const racecraft=[
+ {grip:.92,reaction:.74,pace:.98},{grip:.97,reaction:.52,pace:1.02},
+ {grip:.90,reaction:.87,pace:.96},{grip:.95,reaction:.64,pace:1},
+ {grip:.96,reaction:.61,pace:1.01},{grip:.91,reaction:.80,pace:.99}
+];
+// Distance-limited braking envelope across sampled bends, in metres/second.
+export function cornerEnvelope(id,speed,surface,difficulty,samples){
+ const driver=racecraft[id],mu=surface*driver.grip*(.89+difficulty*.055);
+ let target=65*driver.pace;
+ for(const {distance,radius} of samples){
+   const corner=Math.sqrt(Math.max(4,radius)*9.81*mu);
+   const available=Math.max(0,distance-speed*driver.reaction);
+   target=Math.min(target,Math.sqrt(corner*corner+2*9.81*mu*.88*available));
+ }
+ return target;
 }

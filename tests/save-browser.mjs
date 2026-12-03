@@ -7,7 +7,7 @@ try{
  await page.addInitScript(()=>{if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');localStorage.setItem('sunset-up',JSON.stringify({u:[0,0,0,0,0],c:500}));localStorage.setItem('sunset-st',JSON.stringify({r:7,cu:[6],xp:200}));localStorage.setItem('sunset-day',new Date().toDateString());}});
  const ready=()=>page.waitForFunction(()=>window.__sunset&&__sunset.save().status==='saved');const state=()=>page.evaluate(()=>__sunset.save());
  await page.goto(base+'/?test=1');await ready();assert.equal((await state()).coins,500);assert.equal((await state()).stats.r,7);assert.deepEqual((await state()).stats.cu,[6]);checks.push('legacy migration retains wallet, races and unlocked car');
- await page.locator('#mGar').click();await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();
+ await page.locator('#mGar').click();await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();await page.locator('#buyItem').click();
  await page.waitForFunction(()=>__sunset.save().status==='saved'&&__sunset.save().coins===350);await page.reload();await ready();assert.equal((await state()).coins,350);assert.equal((await state()).upgrades[0],1);checks.push('purchase autosaves atomically and survives reload');
  await page.locator('#mSet').click();assert.equal(await page.evaluate(()=>localStorage.getItem('sunset-local-guest')),null);await page.locator('#guestCreate').click();const guest=await page.evaluate(()=>JSON.parse(localStorage.getItem('sunset-local-guest')));assert.match(guest.id,/^guest-[a-f0-9]{32}$/);assert.equal(await page.locator('#guestCreate').isDisabled(),true);await page.locator('#driveMode button').nth(1).click();await page.locator('#tgS').click();
  const download=page.waitForEvent('download');await page.locator('#saveExport').click();const file=await download,text=await readFile(await file.path(),'utf8');assert.equal(JSON.parse(JSON.parse(text).data['sunset-preferences']).sport,true);assert.equal(JSON.parse(text).data['sunset-local-guest'],undefined);checks.push('real backup download includes preferences and excludes the optional local guest identity');
@@ -28,5 +28,5 @@ try{
  assert.ok(states.some(s=>s.status==='conflict'));checks.push('second tab makes the stale writer read-only');await other.close();
  await page.reload();await ready();assert.equal((await state()).stats.r,7);assert.equal((await state()).coins,350);checks.push('daily award does not repeat on reload');
  await page.locator('#mSet').click();await page.locator('#saveStatus').scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/phase3/save-settings.png'});
- assert.deepEqual(errors,[]);await mkdir('docs/v3/phase3',{recursive:true});await writeFile('docs/v3/phase3/save-browser.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+ assert.deepEqual(errors,[]);await mkdir('artifacts/phase3',{recursive:true});await writeFile('artifacts/phase3/save-browser.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
 }finally{await browser.close();}

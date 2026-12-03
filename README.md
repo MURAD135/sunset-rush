@@ -1,8 +1,12 @@
 # Sunset Rush · سباق الغروب
 
-A playable Three.js arcade racer with an original sunset coastal circuit, four AI rivals and three-lap races. The coastal upgrade is **review work, not a deployed release**. It retains the original eight-car garage, ten legacy tracks, progression and four interface languages.
+Game developed by **Murad Adnan Khayoon** (MURAD135). طوّر اللعبة **Murad Adnan Khayoon**. Asset and library credits are listed in [ASSET_LICENSES.md](ASSET_LICENSES.md).
 
-Sunset Rush 3.0 Phase 2 is available in [Draft PR #2](https://github.com/MURAD135/sunset-rush/pull/2), targeting the 2.0 review branch. See the [production package and mobile review guide](docs/v3/REVIEW_GUIDE.md), [visual/performance evidence](docs/v3/PHASE2.md) and [proposed Phase 3 plan](docs/v3/PHASE3_PLAN.md). GitHub Actions retains a downloadable static review ZIP for 14 days; it does not deploy the game. Physical iOS/Android/GPU validation is still pending.
+**Sunset Rush 5.0 Preview** builds on the eight-car 4.1 racer. Select Next-Gen, choose Rain or Storm in the garage and drive Golden Coast in Simcade. Puddles reflect nearby scenery and affect individual tires. The garage offers free loaner drives and separate purchases. Career progress carries across the Coastal, Alpine and Endurance championships.
+
+**للتشغيل على Windows** فك ضغط الحزمة وشغّل `Play Sunset Rush 5.0-preview.cmd`. من المرآب يمكنك تجربة أي سيارة قبل شرائها. يمكنك نقل تقدمك بتصدير الحفظ من إعدادات النسخة القديمة واستيراده في الجديدة.
+
+[Draft PR #4](https://github.com/MURAD135/sunset-rush/pull/4) · [Roadmap](V4_ROADMAP.md) · [Screenshots](VISUAL_COMPARISON.md) · [Known issues](KNOWN_ISSUES.md) · [Previous 3.0 review](docs/v3/REVIEW_GUIDE.md)
 
 ## Run locally · التشغيل
 
@@ -16,7 +20,7 @@ npm run dev
 Open the URL printed by Vite, normally http://localhost:5173. Choose **Play now / العب الآن** for the coastal race, or **Garage / المرآب** to select a car, customize it, or choose a legacy track. The first six cars are available without unlocking. A real 3D circuit appears immediately in the main menu.
 
 ```bash
-npm test                 # 27 simulation, presentation and graphics tests
+npm test                 # simulation, presentation, economy and save tests
 npm run build           # production bundle + versioned offline cache
 npm run preview         # serve dist locally
 npm run test:browser     # run while the dev server is running

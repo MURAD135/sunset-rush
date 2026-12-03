@@ -1,3 +1,6 @@
+import {normalizeSetups} from './car-setup.js';
+import {normalizeWheel} from './wheel-input.js';
+import {normalizeEvents} from './events.js';
 import { normalizeSession, normalizeResults } from './profile-data.js';
 // One coherent profile per atomic localStorage write, plus its previous generation.
 // Checksums detect accidental damage; they are NOT anti-cheat or authentication.
@@ -9,12 +12,13 @@ export const defaultStats=()=>({t:0,r:0,w:0,hs:0,ds:0,ns:0,tc:0,mx:0,f:{},a:[],o
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const num=(v,lo=0,hi=1e12)=>typeof v==='number'&&Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo;
 const ids=(v,lo,hi)=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=lo&&n<=hi))]:[];
-export const knownKey=k=>/^sunset-(up|st|day|streak|q|graphics|camera-shake|lang|preferences|session|results)$/.test(k)||/^sunset-g(?:[0-9]|10)(?:-sport)?$/.test(k)||/^sunset-best-(?:[0-9]|10)-(?:2|3|5)(?:-sport)?$/.test(k);
+export const knownKey=k=>/^sunset-(up|st|day|streak|q|graphics|custom|mix|events|driving|camera-shake|lang|preferences|session|results)$/.test(k)||/^sunset-g(?:[0-9]|10)(?:-sport|-simcade)?$/.test(k)||/^sunset-best-(?:[0-9]|10)-(?:2|3|5)(?:-sport|-simcade)?$/.test(k);
 export function normalizeValue(key,raw){
   if(!knownKey(key))throw Error('Unknown save field');
   if(key==='sunset-day'){if(typeof raw!=='string'||raw.length>64||!Number.isFinite(Date.parse(raw)))throw Error('Invalid daily date');return raw;}
   const v=JSON.parse(raw);let out;
-  if(key==='sunset-session'){out=normalizeSession(v);
+  if(key==='sunset-events'){out=normalizeEvents(v);
+  }else if(key==='sunset-session'){out=normalizeSession(v);
   }else if(key==='sunset-results'){out=normalizeResults(v);
   }else if(key==='sunset-up'){
     if(!object(v)||!Array.isArray(v.u)||typeof v.c!=='number')throw Error('Invalid wallet');
@@ -24,10 +28,17 @@ export function normalizeValue(key,raw){
     for(const k of ['t','r','w','hs','ds','ns','tc','mx','ts','xp'])out[k]=num(v[k]);out.lv=Math.max(1,Math.floor(num(v.lv,1,1e6)));
     out.a=ids(v.a,0,11);out.o=ids(v.o,0,2);out.cu=ids(v.cu,6,7);
     for(const k of ['cl','tn','rn','md','dy'])if(v.f?.[k])out.f[k]=1;
-    if(object(v.bt))for(const [k,t] of Object.entries(v.bt))if(/^(?:[0-9]|10)(?::sport)?$/.test(k)&&Number.isFinite(t)&&t>0)out.bt[k]=num(t,0,86400);
+    if(object(v.bt))for(const [k,t] of Object.entries(v.bt))if(/^(?:[0-9]|10)(?::sport|:simcade)?$/.test(k)&&Number.isFinite(t)&&t>0)out.bt[k]=num(t,0,86400);
     const d=v.dm;if(object(d)&&typeof d.d==='string'&&d.d.length<65&&Number.isFinite(Date.parse(d.d))&&Array.isArray(d.ids)&&d.ids.length===3&&ids(d.ids,0,5).length===3&&Array.isArray(d.b)&&d.b.length===6&&Array.isArray(d.cl)&&d.cl.length===3)out.dm={d:d.d,b:d.b.map(n=>num(n)),ids:d.ids,cl:d.cl.map(n=>n===1?1:0)};
   }else if(key==='sunset-q'){
-    if(!Array.isArray(v)||!Number.isInteger(v[0])||v[0]<0||v[0]>4)throw Error('Invalid quality');out=[v[0],...v.slice(1,4).map(n=>n?1:0)];while(out.length<4)out.push(0);
+    if(!Array.isArray(v)||!Number.isInteger(v[0])||v[0]<0||v[0]>8)throw Error('Invalid quality');out=[v[0],...v.slice(1,4).map(n=>n?1:0)];while(out.length<4)out.push(0);
+  }else if(key==='sunset-mix'){
+    if(!object(v))throw Error('Invalid mixer');out={engine:num(v.engine,0,1),road:num(v.road,0,1),effects:num(v.effects,0,1)};
+  }else if(key==='sunset-custom'){
+    if(!object(v))throw Error('Invalid custom quality');out={dpr:[.75,1,1.5,2].includes(v.dpr)?v.dpr:1.5,shadow:[0,512,1024,2048,3072].includes(v.shadow)?v.shadow:1024,lod:[35,85,180].includes(v.lod)?v.lod:85};
+  }else if(key==='sunset-driving'){
+    if(!object(v))throw Error('Invalid driving options');out={simcade:!!v.simcade,manual:!!v.manual,assisted:v.assisted!==false,telemetry:!!v.telemetry};
+    if(v.damage)out.damage=true;if(v.setups)out.setups=normalizeSetups(v.setups);if(v.wheel)out.wheel=normalizeWheel(v.wheel);if(Array.isArray(v.aids))out.aids=[0,1,2].map(i=>v.aids[i]!==false);
   }else if(key==='sunset-graphics'){
     if(!object(v))throw Error('Invalid graphics');out={reduced:!!v.reduced,dynamic:v.dynamic!==false,target:[30,60,120].includes(v.target)?v.target:60};
   }else if(key==='sunset-preferences'){

@@ -4,8 +4,12 @@ export const QUALITY = [
   {name:'Medium',dpr:1.25,shadow:512,shadowHz:24,particles:100,lines:20,rain:500,lod:36},
   {name:'Low',dpr:.85,shadow:0,shadowHz:0,particles:60,lines:12,rain:250,lod:24},
   {name:'Ultra',dpr:2,shadow:1536,shadowHz:60,particles:150,lines:36,rain:900,lod:95},
+  {name:'Extreme',dpr:2.25,shadow:3072,shadowHz:120,particles:150,lines:36,rain:900,lod:180},
+  {name:'Custom',dpr:1.5,shadow:1024,shadowHz:45,particles:120,lines:28,rain:650,lod:85},
+  {name:'Cinematic',dpr:2.5,shadow:4096,shadowHz:60,particles:150,lines:36,rain:900,lod:300},
+  {name:'Next-Gen',dpr:2.5,shadow:4096,shadowHz:60,particles:150,lines:36,rain:2400,lod:420},
 ];
-export const QUALITY_MENU=[null,2,1,0,3];
+export const QUALITY_MENU=[null,2,1,0,3,4,5,6,7];
 
 export class FrameMetrics {
   constructor(capacity=300){this.values=new Float64Array(capacity);this.reset();}
