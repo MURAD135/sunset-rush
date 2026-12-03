@@ -44,8 +44,11 @@ import { animateChassis } from './car-visuals.js';
 import { buildCoast } from './coast.js';
 import { disposeGroup, correctColors } from './resources.js';
 
-const gtReview=location.hash==='#gt-coast';
-let storage;try{storage=gtReview?window.sessionStorage:window.localStorage;}catch{}
+import {handlingProfile,handlingStore} from './handling.js';
+const handlingReview=['#handling','#handling-lab'].includes(location.hash);
+const gtReview=handlingReview||location.hash==='#gt-coast';
+let selectedHandling=handlingReview?handlingProfile():null,handling=null;
+let storage;try{storage=handlingReview?handlingStore(window.sessionStorage):gtReview?window.sessionStorage:window.localStorage;}catch{}
 const saves=new SaveStore(storage,{withLock:navigator.locks?fn=>navigator.locks.request('sunset-rush-profile',fn):null});
 const preferences=JSON.parse(saves.getItem('sunset-preferences')||'{}');
 const savedSession=gtReview?null:JSON.parse(saves.getItem('sunset-session')||'null');
@@ -272,6 +275,7 @@ function reset(){
   if(!mute)audio?.resume();
   $('fx').classList.remove('on');
   reversing=false;$('reverseGear').hidden=!(simcade||trial);$('reverseGear').textContent='D ⇄ R';dynamicRace=simcade||!!trial;raceSport=sport||dynamicRace;dynamics=createDynamics();activeSetup=trial?editor.get():normalizeSetup(setups[ty]);car.userData.ride=activeSetup.height*.01;
+  handling=dynamicRace&&ty===0&&trk===10&&!trial?selectedHandling:null;
   drivePhysics.player.mass=dynamicRace?cars[ty].mass:1200;drivePhysics.player.updateMassProperties();
   $('driveTelemetry').hidden=!dynamicRace;$('gearControls').hidden=!dynamicRace||!manual||ty===7;
   harbourDrive=trial?.kind==='harbour';
@@ -328,7 +332,7 @@ function race(dt){
     raceElapsed+=dt;
     const fin=state==='done',gas=(K.g||AUTO||(K.n&&!P.nl))&&!fin,br=K.b||fin;
     if(state==='go')P.t+=dt;
-    const tgt=TL?-clamp(GM/22,-1,1):K.l-K.r;P.steer=steeringResponse(P.steer,tgt,P.v,K.h,dt,raceSport);
+    const tgt=TL?-clamp(GM/22,-1,1):K.l-K.r;P.steer=steeringResponse(P.steer,tgt,P.v,K.h,dt,raceSport,handling,K.source);
     const T=TY[ty],GR=[1,.82,.62][sfc]*[1,.85,.75][wxs]*(1+.06*levels[1])*(slip>0?.35:1)*(K.h&&P.v>12?.42:1);if(!dynamicRace)P.th+=P.steer*(K.h?1.65:1.1)*SS*T.hd*(.75+.25*GR)/(1+P.v/60)*Math.min(1,P.v/8)*dt;
     const off=!harbourDrive&&offd(P.x,P.z)>W/2+1,nos=!!(!reversing&&K.n&&!P.nl&&gas&&!off);if(nos&&!nosOn){if(!dynamicRace)P.v+=4;bip(320,.4,'sawtooth',.1);try{navigator.vibrate(40)}catch(e){}}nosOn=nos;P.nt=clamp(P.nt+(nos?-26/(1+.12*levels[2]):5*(1+.25*levels[2]))*dt,0,100);if(P.nt<=0)P.nl=1;else if(P.nt>=25)P.nl=0;const mx=((off?T.off:T.mx*(1+.04*levels[0]))+(nos?22:0))*(.7+.3*GR);
     if(dynamicRace){
@@ -467,7 +471,7 @@ function presentCars(shown,dt,cameraMode){
     mesh.userData.wh.forEach((w,j)=>{w.rotation.x=p.wheel;if(j<2)w.rotation.y=p.steer*.42;});
     mesh.userData.bs.forEach(b=>{b.visible=lit;b.material.opacity=ql===7?(wxs?.011:.004):.035;});
   }
-  const p=shown[0],view=chaseCamera.update(p,cameraMode,dt,cameraShake);
+  const p=shown[0],view=chaseCamera.update(p,cameraMode,dt,cameraShake,handling);
   car.userData.fl.forEach((f,i)=>{f.visible=p.boost>.01;f.scale.z=.98+.15*Math.sin(chaseCamera.time*38+i*2);});
   cam.position.set(view.x,view.y,view.z);cam.lookAt(view.lookX,view.lookY,view.lookZ);
   cockpit.visible=cameraMode===3;
@@ -795,7 +799,7 @@ function recoverCar(){
   const p=harbourDrive?harbourSpawn:cl(P.cum,0,NB);P.x=p[0];P.z=p[1];P.th=P.mv=p[2];P.v=0;P.y=P.vy=0;P.air=0;dynamics=createDynamics();
   progress.recover(Math.atan2(P.z,P.x));P.nt=Math.max(0,P.nt-15);hc=1;P.steer=0;ptc=0;nosOn=0;shk=0;input?.clear();syncPresentation();
 }
-input=installInput(K,{wheel:()=>wheelConfig,shift:delta=>shift(delta),pause:pauseRace,recover:recoverCar,camera:()=>cmv=(cmv+1)%5,onBlur:()=>{if(mode==='race'&&state!=='done'&&!paused)pauseRace();}});
+input=installInput(K,{handling:()=>handling,wheel:()=>wheelConfig,shift:delta=>shift(delta),pause:pauseRace,recover:recoverCar,camera:()=>cmv=(cmv+1)%5,onBlur:()=>{if(mode==='race'&&state!=='done'&&!paused)pauseRace();}});
 function seg(id,L,cur,fn){const c=$(id);L.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i==cur)b.className='on';b.onclick=()=>{[...c.children].forEach((x,j)=>x.classList.toggle('on',j==i));fn(i)};c.appendChild(b)})}
 function swa(id,L,fn){const c=$(id);L.forEach((v,i)=>{const b=document.createElement('button');b.style.background=v||'var(--panel)';if(!v){b.textContent='×';b.style.boxShadow='inset 0 0 0 1px var(--ink)'}if(!i)b.className='on';b.onclick=()=>{[...c.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(v)};c.appendChild(b)})}
 const ci=document.createElement('input');ci.type='color';ci.value='#e63946';ci.className='ci';ci.setAttribute('aria-label','لون مخصص');ci.oninput=()=>{inspected={kind:'car',id:ty};col=ci.value;car.userData.bm.color.set(col).convertSRGBToLinear();[...$('sw').children].forEach(x=>x.classList.remove('on'))};$('sw').appendChild(ci);

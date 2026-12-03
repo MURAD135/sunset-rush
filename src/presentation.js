@@ -38,26 +38,26 @@ export class ChaseCamera {
     this.view={x:0, y:0, z:0, lookX:0, lookY:0, lookZ:0, fov:54, shakeX:0, shakeY:0};
   }
   reset() { this.ready=false; this.time=0; }
-  update(car, mode, elapsed, shakeStrength=.35) {
+  update(car, mode, elapsed, shakeStrength=.35, tuning=null) {
     // Bound recovery after a suspended tab. Normal display cadences use real dt.
     const dt=Math.max(0, Math.min(.2, Number.isFinite(elapsed) ? elapsed : 0));
     this.time+=dt;
     const heading=car.heading+angleDelta(car.direction-car.heading)*(mode===2 ? 0 : .22);
-    const distance=mode===2 ? -1.2 : mode===1 ? 6.5 : 10.5+car.speed*.025;
+    const distance=mode===2 ? -1.2 : (mode===1 ? 6.5 : 10.5+car.speed*.025)*(tuning?.distance??1);
     const height=mode===2 ? 1.25 : mode===1 ? 2.6 : 3.8+car.speed*.012;
-    const fov=54+car.speed*.16+car.boost*7;
+    const fov=54+(tuning?12*Math.tanh(car.speed/53):car.speed*.16)+car.boost*7;
     if (!this.ready) {
       this.heading=heading; this.distance=distance; this.height=height; this.fov=fov;
       this.ready=true;
     } else {
-      this.heading+=angleDelta(heading-this.heading)*damping(mode===2 ? 30 : 9,dt);
+      this.heading+=angleDelta(heading-this.heading)*damping(mode===2?30:tuning?1/tuning.cameraLag:9,dt);
       this.distance+=(distance-this.distance)*damping(8,dt);
       this.height+=(height-this.height)*damping(8,dt);
       this.fov+=(fov-this.fov)*damping(5,dt);
     }
     const out=this.view, fx=Math.sin(this.heading), fz=Math.cos(this.heading);
     // A smooth bounded signal, applied after following; never accumulates drift.
-    const amplitude=Math.min(.16, Math.max(0,car.boost*.045+car.shake*.3))*clamp01(shakeStrength);
+    const amplitude=Math.min(.16, Math.max(0,car.boost*.045+car.shake*.3))*clamp01(tuning?.shake??shakeStrength);
     out.shakeX=amplitude*(.65*Math.sin(this.time*17)+.35*Math.sin(this.time*29));
     out.shakeY=amplitude*.6*Math.sin(this.time*23);
     // Follow the interpolated anchor directly so high speed cannot leave the car
@@ -65,7 +65,8 @@ export class ChaseCamera {
     out.x=car.x-fx*this.distance+out.shakeX;
     out.y=car.y+this.height+out.shakeY;
     out.z=car.z-fz*this.distance;
-    out.lookX=car.x+fx*7; out.lookY=car.y+1.2; out.lookZ=car.z+fz*7;
+    const lead=tuning&&mode!==2?angleDelta(heading-this.heading)*tuning.cameraGain*.42:0;
+    out.lookX=car.x+Math.sin(this.heading+lead)*7;out.lookY=car.y+1.2;out.lookZ=car.z+Math.cos(this.heading+lead)*7;
     out.fov=this.fov;
     return out;
   }

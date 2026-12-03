@@ -1,0 +1,10 @@
+// Only the opt-in GT preview selects these calibrations.
+export function handlingProfile(name='sport'){
+ if(name==='legacy')return null;
+ return {name,rate:14,centering:18,stickDead:.075,stickCurve:1.28,wheelCurve:1,
+   pedalDead:.025,pedalCurve:1.18,cameraLag:.065,cameraGain:1,distance:1,shake:.2,spring:1};
+}
+export function handlingStore(storage){
+ const prefix='gt-test/';
+ return {length:0,getItem:key=>storage.getItem(prefix+key),setItem:(key,value)=>storage.setItem(prefix+key,value)};
+}
