@@ -339,7 +339,7 @@ function race(dt){
     const off=!harbourDrive&&offd(P.x,P.z)>W/2+1,nos=!!(!reversing&&K.n&&!P.nl&&gas&&!off);if(nos&&!nosOn){if(!dynamicRace)P.v+=4;bip(320,.4,'sawtooth',.1);try{navigator.vibrate(40)}catch(e){}}nosOn=nos;P.nt=clamp(P.nt+(nos?-26/(1+.12*levels[2]):5*(1+.25*levels[2]))*dt,0,100);if(P.nt<=0)P.nl=1;else if(P.nt>=25)P.nl=0;const mx=((off?T.off:T.mx*(1+.04*levels[0]))+(nos?22:0))*(.7+.3*GR);
     if(dynamicRace){
       contactFrame(dynamics,cars[ty],P.x,P.z,P.th,ground,dt,activeSetup.spring/100*(handling?.spring??1),handling);
-      P.v=advanceDynamics(dynamics,cars[ty],P.v,{tuning:handling,damage:bodyDamage,reverse:reversing,wing:opt.wing,rideHeight:activeSetup.height*.01,finalDrive:activeSetup.final/100,bias:activeSetup.brakes/100,steer:P.steer*SS,gas:gas?Math.max(K.g,AUTO||nos?1:0):0,brake:fin?1:K.b,handbrake:K.h,boost:nos?1:0,grip:(off?.58:1)*[1,.8,.58][sfc]*[1,.8,.65][wxs]*(1+.06*levels[1])*(slip>0?.35:1),engine:levels[0],wet:wxs>0,rainfall:rainfallLevel(),onAsphalt,clutch:K.clutch||0,aids,assisted,manual},dt);
+      P.v=advanceDynamics(dynamics,cars[ty],P.v,{tuning:handling,centered:Math.abs(tgt)<.001,damage:bodyDamage,reverse:reversing,wing:opt.wing,rideHeight:activeSetup.height*.01,finalDrive:activeSetup.final/100,bias:activeSetup.brakes/100,steer:P.steer*SS,gas:gas?Math.max(K.g,AUTO||nos?1:0):0,brake:fin?1:K.b,handbrake:K.h,boost:nos?1:0,grip:(off?.58:1)*[1,.8,.58][sfc]*[1,.8,.65][wxs]*(1+.06*levels[1])*(slip>0?.35:1),engine:levels[0],wet:wxs>0,rainfall:rainfallLevel(),onAsphalt,clutch:K.clutch||0,aids,assisted,manual},dt);
       if(reversing){
         P.v=Math.min(P.v,8);P.th-=dynamics.yawRate*dt;P.mv=P.th+Math.PI-dynamics.slipAngle;
       }else{P.th+=dynamics.yawRate*dt;P.mv=P.th+dynamics.slipAngle;}
@@ -819,7 +819,8 @@ cv.addEventListener('pointermove',e=>{
 });
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>{ptr.delete(e.pointerId);pd=0}));
 cv.addEventListener('wheel',e=>{if(mode==='garage'){dist=clamp(dist+e.deltaY*.01,5,18);idle=0}},{passive:true});
-function pauseRace(){if(photo.active){closePhoto();return;}if(mode!=='race'||state==='done')return;paused=paused?0:1;if(paused)audio?.suspend();else if(!mute)audio?.resume();$('pitRepair').hidden=!dynamicRace||!damageEnabled;$('pitRepair').disabled=P.v>=2;$('pz').hidden=!paused;input?.clear();simulationClock.reset();poses.reset();last=performance.now();}
+function pauseRace(){if(photo.active){closePhoto();return;}if(mode!=='race'||state==='done')return;paused=paused?0:1;if(paused)audio?.suspend();else if(!mute)audio?.resume();$('pitRepair').hidden=!dynamicRace||!damageEnabled;$('pitRepair').disabled=P.v>=2;if(handlingReview)$('gtPauseMode').hidden=!(dynamicRace&&ty===0&&trk===10&&!trial);
+  $('pz').hidden=!paused;input?.clear();simulationClock.reset();poses.reset();last=performance.now();}
 function recoverCar(){
   if(mode!=='race'||state!=='go'||paused)return;
   const p=harbourDrive?harbourSpawn:cl(P.cum,0,NB);P.x=p[0];P.z=p[1];P.th=P.mv=p[2];P.v=0;P.y=P.vy=0;P.air=0;dynamics=createDynamics();
@@ -857,7 +858,12 @@ function showMenu(){
 }
 $('mSet').onclick=()=>shw('sSet',1);$('cS').onclick=()=>shw('sSet',0);$('mHow').onclick=()=>shw('sHow',1);$('cH').onclick=()=>shw('sHow',0);
 $('mGar').onclick=()=>{setMode('garage');$('menu').hidden=true;$('gTop').hidden=$('gBot').hidden=false};$('gm').onclick=showMenu;
-$('mPlay').onclick=()=>{DAILY=0;$('menu').hidden=true;sndInit();setMode('race')};
+$('mPlay').onclick=()=>{
+  if(handlingReview){
+    trk=10;simcade=true;markSelection('driveMode',2);markSelection('tk',10);
+    if(ty!==0)setCar(0);
+  }
+  DAILY=0;$('menu').hidden=true;sndInit();setMode('race')};
 const tgl=(id,fn)=>{const b=$(id);b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(on));fn(on)}};
 tgl('tgS',on=>{mute=!on;if(on){sndInit();if(mode==='race'&&!paused)audio?.resume();else audio?.suspend();}else audio?.suspend();sndUpd();sI()});tgl('tgV',on=>VB=on?1:0);tgl('tgA',on=>AUTO=on?1:0);
 seg('driveMode',['كلاسيكي','رياضي','Simcade'],simcade?2:sport?1:0,i=>{simcade=i===2;sport=i===1;saveDriving();trrUi()});
@@ -1050,7 +1056,14 @@ if(savedSession){
   tgs('tgGh',GHON);trrUi();
 }
 if(gtReview){QA=0;SHD=1;reducedEffects=false;simcade=true;markSelection('driveMode',2);setQ(7);}
-const handlingDialog=handlingReview?installHandlingUI({profile:()=>selectedHandling,select:value=>{selectedHandling=value;simcade=true;markSelection('driveMode',2);},lab:location.hash==='#handling-lab'}):null;
+const handlingDialog=handlingReview?installHandlingUI({profile:()=>selectedHandling,select:value=>{
+  selectedHandling=value;simcade=true;markSelection('driveMode',2);
+  if(mode==='race'&&paused&&dynamicRace&&ty===0&&trk===10&&!trial){
+    if(!handling&&value)for(const w of dynamics.wheels)w.phase=P.wheel;
+    handling=value;
+    capturePoses();poses.reset();simulationClock.reset();
+  }
+},lab:location.hash==='#handling-lab'}):null;
 const showLab=handlingDialog&&location.hash==='#handling-lab'?installLab(handlingDialog,()=>selectedHandling):null;
 equipped={car:ty,color:col,opt:{...opt}};comparison=ty;shopReady=true;
 correctColors(gar);setMode('garage');showMenu();requestAnimationFrame(frame);
@@ -1061,7 +1074,7 @@ if (import.meta.env.PROD && location.protocol!=='file:' && !isNativeRuntime() &&
 
 // Batch wallet, achievements, daily claims and preferences into the same generation.
 saves.beforeFlush=()=>{svu();svs();saves.setItem('sunset-session',JSON.stringify(sessionSnapshot()));saves.setItem('sunset-preferences',JSON.stringify({sport,muted:!!mute,auto:!!AUTO,vibrate:!!VB,sensitivity:SS}));};
-installSaveUI(saves,{document,window});
+installSaveUI(saves,{document,window,guestStore:handlingReview?(storage??null):undefined});
 setInterval(()=>{if(!document.hidden&&!nativeBackground&&!pageHidden)saves.requestFlush();},5000);
 bindLifecycle({document,window,nativeApp:window.SunsetRushNative?.app,save:()=>saves.requestFlush(),silence:()=>audio?.suspend(),onActivity:(active,source)=>{if(source==='native')nativeBackground=!active;if(source==='page')pageHidden=!active;frameBudget.reset();last=performance.now();simulationClock.reset();poses.reset();},pause:()=>{if(mode==='race'&&state!=='done'&&!paused)pauseRace();}});
 addEventListener('storage',event=>{if(!gtReview||event.storageArea===storage)saves.observe(event.key);});

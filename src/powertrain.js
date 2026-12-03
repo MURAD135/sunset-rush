@@ -116,7 +116,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
       // Let the rear rotate on entry. Restore alignment as the handbrake is released.
       const gain=tuning.assist*saturation*(4.8-2.1*hand);
       const target=limit(state.slipAngle*1.7,-.5,.5);
-      state.yawRate*=Math.exp(-.83*tuning.assist*dt);
+      // A small stability moment only after release at high speed. Preserve turn-in,
+      // driver countersteer, handbrake rotation and free tire relaxation.
+      const returning=tuning.name==='simulation'&&input.centered!==false&&!input.handbrake;
+      const centered=returning?limit(1-Math.abs(input.steer)/.08,0,1):0;
+      const fast=limit((speed-35)/15,0,1);
+      const settle=centered*fast*1.1;
+      state.yawRate*=Math.exp(-(.83+settle)*tuning.assist*dt);
       state.yawRate=follow(state.yawRate,target,1/Math.max(1e-9,gain));
     }else state.yawRate*=Math.exp(-.9*dt);
   }
