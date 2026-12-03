@@ -44,6 +44,7 @@ import { animateChassis } from './car-visuals.js';
 import { buildCoast } from './coast.js';
 import { disposeGroup, correctColors } from './resources.js';
 
+import {installLab} from './handling-lab.js';
 import {installHandlingUI} from './handling-ui.js';
 import {handlingProfile,handlingStore} from './handling.js';
 const handlingReview=['#handling','#handling-lab'].includes(location.hash);
@@ -418,6 +419,9 @@ function race(dt){
   }
   // Visual suspension and wheel phases have fixed-step endpoints as well.
   ptc+=(((K.b?.035:0)-(K.g||AUTO?(P.v<40?.02:.006):0))-ptc)*Math.min(1,dt*6);
+  if(handling)for(const w of dynamics.wheels){
+    w.phase=(w.phase||0)+(reversing?-1:1)*w.omega*.335*dt/(.422*car.scale.y);
+  }
   P.wheel+=(reversing?-1:1)*P.v*dt/.44;ai.forEach(a=>a.wheel+=(a.speed||0)*dt/.44);
   shk=Math.max(0,shk-dt*1.2);
   const rank=standings().findIndex(a=>a.id===0)+1;
@@ -432,6 +436,10 @@ function capturePoses(){
   const suspension=dynamicRace?dynamics.suspension:null;
   p.x=P.x;p.y=P.y+(suspension?.y??ground(P.x,P.z))+(suspension?cars[ty].cg*(1-Math.cos(suspension.roll)*Math.cos(suspension.pitch)):0);p.z=P.z;p.heading=P.th;p.direction=P.mv;
   p.speed=P.v;p.steer=P.steer;p.roll=P.steer*clamp(P.v/55,0,1)*.07;p.pitch=ptc-(suspension?.pitch??0);p.roll+=suspension?.roll??0;
+  if(handling){
+    p.roll=suspension?.roll??0;p.pitch=-(suspension?.pitch??0);p.rack=dynamics.steerAngle||0;
+    for(let i=0;i<4;i++)p['spin'+i]=dynamics.wheels[i].phase||0;
+  }
   p.wheel=P.wheel;p.boost=nosOn?1:0;p.shake=shk;
   ai.forEach((a,i)=>{const q=cl(a.cum,a.o,a.br|0),p=poses.current[i+1];
     const commuter=harbourDrive&&portTraffic[i];
@@ -458,7 +466,10 @@ function presentCars(shown,dt,cameraMode){
     if(i===0&&dynamicRace){
       const shift=cars[ty].cg*Math.sin(p.roll);
       mesh.position.x+=shift*Math.cos(p.heading);mesh.position.z-=shift*Math.sin(p.heading);
-      mesh.userData.body.rotation.z=p.steer*clamp(p.speed/55,0,1)*.025;
+      if(handling){
+        mesh.userData.body.rotation.set(0,0,0);
+        mesh.userData.body.position.y=mesh.userData.ride||0;
+      }else mesh.userData.body.rotation.z=p.steer*clamp(p.speed/55,0,1)*.025;
       if(dynamics.suspension?.overturned)mesh.userData.wh.forEach(w=>w.position.y=.29);
     }
     if(i===0&&dynamicRace&&Math.cos(p.roll)>.25){
@@ -470,7 +481,7 @@ function presentCars(shown,dt,cameraMode){
         wheel.position.y=.422+clamp((target-wheelWorld.y)/vertical,-.15/mesh.scale.y,.13/mesh.scale.y);
       }
     }
-    mesh.userData.wh.forEach((w,j)=>{w.rotation.x=p.wheel;if(j<2)w.rotation.y=p.steer*.42;});
+    mesh.userData.wh.forEach((w,j)=>{w.rotation.x=i===0&&handling?p['spin'+j]:p.wheel;if(j<2)w.rotation.y=i===0&&handling?p.rack:p.steer*.42;});
     mesh.userData.bs.forEach(b=>{b.visible=lit;b.material.opacity=ql===7?(wxs?.011:.004):.035;});
   }
   const p=shown[0],view=chaseCamera.update(p,cameraMode,dt,cameraShake,handling);
@@ -481,7 +492,13 @@ function presentCars(shown,dt,cameraMode){
     const dx=Math.sin(p.heading),dz=Math.cos(p.heading);
     cam.position.set(p.x+dx*.08-dz*.30,p.y+1.14,p.z+dz*.08+dx*.30);
     cam.lookAt(cam.position.x+dx*20,p.y+1.01,cam.position.z+dz*20);
-    cockpit.userData.update(p.steer,p.speed*3.6/300,dynamicRace?dynamics.rpm/cars[ty].redline:.14+.8*p.speed/TY[ty].mx,inTun()?0:wxs,chaseCamera.time);view.fov=73;
+    if(handling){
+      const amount=handling.shake*(reducedEffects?.3:1);
+      cam.position.y+=view.shakeY;
+      cam.rotateX(clamp(-p.pitch,-.12,.12)*.55);
+      cam.rotateZ(clamp(p.roll,-.12,.12)*amount);
+    }
+    cockpit.userData.update(handling?p.rack/.48:p.steer,p.speed*3.6/300,dynamicRace?dynamics.rpm/cars[ty].redline:.14+.8*p.speed/TY[ty].mx,inTun()?0:wxs,chaseCamera.time);view.fov=73;
   }else if(cameraMode===4){
     const angle=p.heading+.85+.30*Math.sin(chaseCamera.time*.36);
     cam.position.set(p.x+Math.sin(angle)*7.8,p.y+2.15,p.z+Math.cos(angle)*7.8);
@@ -540,8 +557,12 @@ const particles=new RaceParticles(GLW),pts=particles.mesh,rnd=()=>Math.random()-
 function emit(x,y,z,vx,vy,vz,l,r,g,b,gv){particles.emit(x,y+ground(x,z),z,vx,vy,vz,l,r,g,b,gv);}
 function burst(x,z){bip(90,.18,'sawtooth',.18);for(let i=0;i<14;i++)emit(x,.6,z,rnd()*14,2+Math.random()*5,rnd()*14,.45,1,.7,.25,14)}
 function pUpd(dt){particles.step(dt);}
-function fxEmit(dt,off,nos){particles.intensity=clamp(P.v/45,.35,1);const f=Math.sin(P.th),c=Math.cos(P.th),sk=Math.abs(P.mv-P.th)>.12&&P.v>20;if(sk&&!off&&P.y<.1){skd+=P.v*dt;if(skd>.9){skd=0;skid()}}
-  if(P.v>12&&(sk||off))[-1,1].forEach(s=>{const x=P.x-f*1.6-c*s*.95,z=P.z-c*1.6+f*s*.95;if(sk&&!off)emit(x,.2,z,rnd(),.6,rnd(),.7,.3,.3,.32,0);else emit(x,.25,z,rnd()*2,1.5,rnd()*2,.5,sfc?.4:.5,sfc?.26:.42,sfc?.13:.25,6)});
+function fxEmit(dt,off,nos){particles.intensity=clamp(P.v/45,.35,1);const f=Math.sin(P.th),c=Math.cos(P.th),sk=handling?P.v>12&&dynamics.wheels.some((w,i)=>i>=2&&w.load>0&&(Math.abs(w.contactSlip)>.13||Math.abs(w.slip)>.24)):Math.abs(P.mv-P.th)>.12&&P.v>20;if(sk&&!off&&P.y<.1){skd+=P.v*dt;if(skd>.9){skd=0;skid()}}
+  if(P.v>12&&(sk||off))[-1,1].forEach(s=>{const x=P.x-f*1.6-c*s*.95,z=P.z-c*1.6+f*s*.95;if(handling&&sk&&!off){
+    const w=dynamics.wheels[s>0?2:3];
+    if(w.load>0&&(Math.abs(w.contactSlip)>.13||Math.abs(w.slip)>.24))
+      emit(w.x,.12,w.z,rnd(),.48,rnd(),wxs?.32:.62,wxs?.65:.38,wxs?.69:.38,wxs?.74:.39,0);
+  }else if(sk&&!off)emit(x,.2,z,rnd(),.6,rnd(),.7,.3,.3,.32,0);else emit(x,.25,z,rnd()*2,1.5,rnd()*2,.5,sfc?.4:.5,sfc?.26:.42,sfc?.13:.25,6)});
   if(nos)[-1,1].forEach(s=>emit(P.x-f*2.6-c*s*.55,.5,P.z-c*2.6+f*s*.55,-f*10,rnd(),-c*10,.25,.3,.55,1,0))}
 const NS=36,sa=new Float32Array(NS),sr=new Float32Array(NS),sz=new Float32Array(NS),spos=new Float32Array(NS*6);for(let i=0;i<NS;i++){sa[i]=Math.random()*6.283;sr[i]=2.5+Math.random()*7;sz[i]=Math.random()*40}
 const slines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(spos,3)),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0}));slines.frustumCulled=false;slines.visible=false;sc.add(slines);
@@ -727,10 +748,11 @@ function sndUpd(){if(!audio)return;let nearest=null,distance=Infinity;
   if(dynamicRace){
     tireScrub=0;
     for(const wheel of dynamics.wheels)if(wheel.load>0){
-      tireScrub=Math.max(tireScrub,Math.abs(wheel.contactSlip)*2.8,Math.max(0,Math.abs(wheel.slip)-.12)*.9);
+      const scrub=Math.max(Math.abs(wheel.contactSlip)*2.8,Math.max(0,Math.abs(wheel.slip)-.12)*.9);
+      tireScrub=Math.max(tireScrub,handling?scrub*clamp(wheel.load/3200,0,1)*clamp(P.v/7,0,1):scrub);
     }
   }
-  audio.update({active:replayElapsed===null&&mode==='race'&&!paused&&!document.hidden,muted:!!mute,speed:P.v,throttle:state==='count'?0:Math.max(K.g,AUTO),car:ty,mixer,nearest,interior:cmv===3,tunnel:inTun(),surface:sfc,load:dynamicRace?clamp(dynamics.ax/6,0,1):0,rpm:dynamicRace?dynamics.rpm:0,gear:dynamicRace?dynamics.gear:0,nitro:!!nosOn,drift:tireScrub,weather:wxs});}
+  audio.update({active:replayElapsed===null&&mode==='race'&&!paused&&!document.hidden,muted:!!mute,speed:P.v,throttle:state==='count'?0:handling?(dynamics.throttle||0)*(dynamics.shiftTime?.32:1):Math.max(K.g,AUTO),car:ty,mixer,nearest,interior:cmv===3,tunnel:inTun(),surface:sfc,load:dynamicRace?clamp(dynamics.ax/6,0,1):0,rpm:dynamicRace?dynamics.rpm:0,gear:dynamicRace?dynamics.gear:0,nitro:!!nosOn,drift:tireScrub,weather:wxs});}
 let last=performance.now();
 
 const replayLayers=['end','hud','ctl','mm','raceTitle','keysHelp','gearControls'];
@@ -780,7 +802,9 @@ function frame(n){
   sndUpd();skyM.position.copy(cam.position);sunS.position.set(cam.position.x+330,cam.position.y+80,cam.position.z+600);
   prepareRender(elapsed);const renderStart=performance.now();
   if(photo.active){photo.render();requestAnimationFrame(frame);return;}
-  rd.render(sc,cam);frameMetrics.add(elapsed*1000,simulationCpu,performance.now()-renderStart);updateDiagnostics(elapsed);requestAnimationFrame(frame);
+  rd.render(sc,cam);frameMetrics.add(elapsed*1000,simulationCpu,performance.now()-renderStart);updateDiagnostics(elapsed);
+  showLab?.(mode==='race'&&ty===0&&trk===10&&dynamicRace&&!trial&&state==='go'&&!paused&&replayElapsed===null,elapsed,P,dynamics);
+  requestAnimationFrame(frame);
 }
 let testManual=false;
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode==='race'&&!paused)pauseRace();$('graphicsError').hidden=false;});
@@ -1027,6 +1051,7 @@ if(savedSession){
 }
 if(gtReview){QA=0;SHD=1;reducedEffects=false;simcade=true;markSelection('driveMode',2);setQ(7);}
 const handlingDialog=handlingReview?installHandlingUI({profile:()=>selectedHandling,select:value=>{selectedHandling=value;simcade=true;markSelection('driveMode',2);},lab:location.hash==='#handling-lab'}):null;
+const showLab=handlingDialog&&location.hash==='#handling-lab'?installLab(handlingDialog,()=>selectedHandling):null;
 equipped={car:ty,color:col,opt:{...opt}};comparison=ty;shopReady=true;
 correctColors(gar);setMode('garage');showMenu();requestAnimationFrame(frame);
 

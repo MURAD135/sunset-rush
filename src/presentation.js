@@ -2,8 +2,8 @@
 const clamp01 = value => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 export const angleDelta = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 export const damping = (rate, dt) => -Math.expm1(-rate * Math.max(0, dt));
-const fields = ['x', 'y', 'z', 'speed', 'steer', 'roll', 'pitch', 'wheel', 'boost', 'shake'];
-const pose = () => ({x:0, y:0, z:0, heading:0, direction:0, speed:0, steer:0, roll:0, pitch:0, wheel:0, boost:0, shake:0});
+const fields = ['x', 'y', 'z', 'speed', 'steer', 'roll', 'pitch', 'wheel', 'boost', 'shake','rack','spin0','spin1','spin2','spin3'];
+const pose = () => ({x:0, y:0, z:0, heading:0, direction:0, speed:0, steer:0, roll:0, pitch:0, wheel:0, boost:0, shake:0,rack:0,spin0:0,spin1:0,spin2:0,spin3:0});
 
 export class PoseHistory {
   constructor(count) {

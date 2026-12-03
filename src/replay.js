@@ -1,5 +1,5 @@
 // Sampled from simulated poses; playback never advances the race or its wallet.
-const fields=['x','y','z','heading','wheel','steer','roll','pitch','speed','direction','boost','shake'];
+const fields=['x','y','z','heading','wheel','steer','roll','pitch','speed','direction','boost','shake','rack','spin0','spin1','spin2','spin3'];
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class RaceReplay{
   constructor(count,seconds=30){

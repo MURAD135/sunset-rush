@@ -22,6 +22,18 @@ function vehicle(speed=0,tuning=null,wet=false){
    }};
 }
 
+// An open-loop double pulse, followed by a straight settling interval.
+export function laneChange(tuning,wet){
+ const c=vehicle(26,tuning,wet);let heading=0,x=0,peakG=0;
+ for(let i=0;i<180;i++){
+   c.tick(i<72?.24*Math.sin(i*Math.PI/36):0,.15);
+   heading+=c.state.yawRate*dt;
+   x+=Math.sin(heading+c.state.slipAngle)*c.speed*dt;
+   peakG=Math.max(peakG,Math.abs(c.state.ay)/9.81);
+ }
+ return {offset:round(x),peakG:round(peakG),residual:round(c.state.yawRate*rad)};
+}
+
 // The acceleration strip is level and unlimited so the 200 km/h test never crosses a bend.
 export function handlingBench(tuning=null,wet=false){
  const result={},car=v=>vehicle(v,tuning,wet),launch=car(0);
