@@ -44,6 +44,7 @@ import { animateChassis } from './car-visuals.js';
 import { buildCoast } from './coast.js';
 import { disposeGroup, correctColors } from './resources.js';
 
+import {installHandlingUI} from './handling-ui.js';
 import {handlingProfile,handlingStore} from './handling.js';
 const handlingReview=['#handling','#handling-lab'].includes(location.hash);
 const gtReview=handlingReview||location.hash==='#gt-coast';
@@ -325,7 +326,7 @@ function garage(dt){
 }
 function race(dt){
   const levels=trial?.levels??UP;
-  if(state==='count'){cd-=dt;const cn2=Math.ceil(cd);if(cn2!==cn&&dt>0){cn=cn2;bip(cn2>0?440:880,cn2>0?.12:.35)}$('cnt').textContent=cd>0?Math.ceil(cd):'انطلق!';if(K.g||K.n){if(cd>1.2)js=1;else if(cd>.05&&!js)psg=1}if(cd<=0){state='go';go_t=.9;if(psg&&!js){P.v=14;CB=Math.min(5,CB+1);addSc(150,'انطلاقة مثالية');bip(900,.15)}psg=0}}
+  if(state==='count'){cd-=dt;const cn2=Math.ceil(cd);if(cn2!==cn&&dt>0){cn=cn2;bip(cn2>0?440:880,cn2>0?.12:.35)}$('cnt').textContent=cd>0?Math.ceil(cd):'انطلق!';if(K.g||K.n){if(cd>1.2)js=1;else if(cd>.05&&!js)psg=1}if(cd<=0){state='go';go_t=.9;if(psg&&!js){if(!handling)P.v=14;CB=Math.min(5,CB+1);addSc(150,'انطلاقة مثالية');bip(900,.15)}psg=0}}
   else if(go_t>0){go_t-=dt;if(go_t<=0)$('cnt').textContent=''}
   const run=state!=='count';
   if(run){
@@ -1025,6 +1026,7 @@ if(savedSession){
   tgs('tgGh',GHON);trrUi();
 }
 if(gtReview){QA=0;SHD=1;reducedEffects=false;simcade=true;markSelection('driveMode',2);setQ(7);}
+const handlingDialog=handlingReview?installHandlingUI({profile:()=>selectedHandling,select:value=>{selectedHandling=value;simcade=true;markSelection('driveMode',2);},lab:location.hash==='#handling-lab'}):null;
 equipped={car:ty,color:col,opt:{...opt}};comparison=ty;shopReady=true;
 correctColors(gar);setMode('garage');showMenu();requestAnimationFrame(frame);
 
