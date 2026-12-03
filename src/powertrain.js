@@ -13,6 +13,7 @@ export function engineTorque(spec,rpm){
 }
 // Resolve longitudinal and lateral forces against the four sprung contacts.
 export function advanceDynamics(state,spec,speed,input,dt){
+  const tuning=input.tuning;
   const {wheels}=state,ev=spec.redline>10000,split=spec.drive==='AWD'?.5:spec.drive==='FWD'?1:0;
   const wheelSpeed=(wheels[0].omega+wheels[1].omega)*.5*split+(wheels[2].omega+wheels[3].omega)*.5*(1-split);
   let ratio=ev?8.4*(input.finalDrive??finalDrive)/finalDrive:ratios[state.gear-1]*(input.finalDrive??finalDrive);
@@ -39,7 +40,7 @@ export function advanceDynamics(state,spec,speed,input,dt){
     const staticWeight=spec.mass*g*(isFront?spec.frontWeight:1-spec.frontWeight)*.5;
     const normal=w.normal??staticWeight;
     const aero=downforce*(isFront?.42:.58)*.5;
-    const load=normal<=0?0:Math.max(0,normal-staticWeight+(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*cg/3.2+aero);
+    const load=normal<=0?0:tuning&&state.suspension?normal+aero:Math.max(0,normal-staticWeight+(isFront?frontLoad:spec.mass*g-frontLoad)*.5-side*state.ay*spec.mass*cg/3.2+aero);
     const angle=isFront?steer:0;
     const slipAngle=angle-Math.atan2(state.lateral+arm*state.yawRate,Math.max(2.5,speed));
     const thermal=1-Math.min(.13,Math.max(0,50-w.temp)*.0015+Math.max(0,w.temp-94)*.002);
@@ -47,12 +48,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
     if(w.water&&input.onAsphalt&&!input.onAsphalt(w.x,w.z))w.water=0;
     const wetGrip=1-.28*w.water*Math.min(1,speed/38);
     // Loaded tires take a finite rolling distance to build cornering force.
-    const loadRatio=load/staticWeight,relaxation=.32+.12*Math.min(2,loadRatio);
+    const loadRatio=load/staticWeight,relaxation=tuning?tuning.relaxation*(.8+.2*Math.min(2,loadRatio)):.32+.12*Math.min(2,loadRatio);
     const response=-Math.expm1(-Math.max(2,speed)*dt/relaxation);
     w.contactSlip=load>0?w.contactSlip+(slipAngle-w.contactSlip)*response:0;
     const loadSensitivity=limit(1-.065*(loadRatio-1),.84,1.08);
-    const cap=load*loadSensitivity*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake?1:.52);
-    const lateral=cap*Math.tanh(w.contactSlip*7.5)*Math.min(1,speed/3);
+    const cap=load*(tuning?.grip??1)*loadSensitivity*input.grip*thermal*wetGrip*(1-.19*w.wear)*(isFront||!input.handbrake||tuning?1:.52);
+    const slipDemand=w.contactSlip*(tuning?.cornering??7.5)*Math.min(1,speed/3);
+    let lateral=tuning?0:cap*Math.tanh(w.contactSlip*7.5)*Math.min(1,speed/3);
     const longitudinal=Math.sqrt(Math.max(0,cap*cap-lateral*lateral));
     let driveTorque=engineTorque(spec,state.rpm)*ratio*.91*(isFront?split:1-split)*.5*input.gas*(1+.05*input.engine)*(1-.25*(input.damage||0));
     if(state.shiftTime||state.rpm>=spec.redline*.998)driveTorque=0;
@@ -70,7 +72,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
       w.slip=(w.omega*radius-speed)/Math.max(2,speed);
       const brakeTorque=(isFront?(input.bias??.65):1-(input.bias??.65))*input.brake*spec.mass*g*radius*.68+(!isFront&&input.handbrake?1600:0);
       const abs=input.assisted&&input.aids?.[0]!==false&&w.slip<-.13?.28:1,tc=input.assisted&&input.aids?.[1]!==false?1/(1+Math.max(0,w.slip-.12)*5):1;
-      const fx=longitudinal*Math.tanh(w.slip*9);
+      let fx;
+      if(tuning){
+        // Project the two slip demands together onto the available contact force.
+        const traction=w.slip*10,combined=Math.hypot(traction,slipDemand);
+        const scale=combined>1e-6?cap*Math.tanh(combined)/combined:cap;
+        fx=traction*scale;lateral+=slipDemand*scale/8;
+      }else fx=longitudinal*Math.tanh(w.slip*9);
       w.omega=Math.max(0,w.omega+(driveTorque*tc-brakeTorque*abs-fx*radius)/1.85*dt/8);
       totalFx+=fx/8;
     }
@@ -87,9 +95,18 @@ export function advanceDynamics(state,spec,speed,input,dt){
   const grounded=wheels.some(w=>w.load>0);
   const drag=pressure*((spec.dragArea??.65)+wing*.035)+(state.suspension?.overturned?spec.mass*g*.48:grounded?spec.mass*g*.014*Math.min(1,speed):0);
   state.ax=(sumX-drag)/spec.mass-g*(grounded?state.suspension?.grade||0:0)*(input.reverse?-1:1);state.ay=sumY/spec.mass;
-  state.yawRate+=moment/(spec.mass*spec.wheelbase**2*.22)*dt;
-  if(input.assisted&&input.aids?.[2]!==false)state.yawRate*=Math.exp(-.9*dt);
-  state.lateral+=(state.ay-speed*state.yawRate)*dt;
+  state.yawRate+=moment/(spec.mass*spec.wheelbase**2*(tuning?.yawInertia??.22))*dt;
+  if(input.assisted&&input.aids?.[2]!==false){
+    const saturation=limit((Math.abs(state.slipAngle)-.055)/.18,0,1);
+    const damping=tuning?.yawDamping??.9;
+    state.yawRate*=Math.exp(-(damping+(tuning?5*saturation:0))*dt);
+  }
+  if(tuning&&dt>0){
+    // Rotate velocity into the new body frame without manufacturing lateral energy.
+    const angle=state.yawRate*dt,forward=speed+state.ax*dt,side=state.lateral+state.ay*dt;
+    state.lateral=side*Math.cos(angle)-forward*Math.sin(angle);
+    state.ax=(forward*Math.cos(angle)+side*Math.sin(angle)-speed)/dt;
+  }else state.lateral+=(state.ay-speed*state.yawRate)*dt;
   if(speed<2){state.lateral*=.8;state.yawRate*=.8;}
   state.slipAngle=Math.atan2(state.lateral,Math.max(1,speed));
   return Math.max(0,speed+state.ax*dt);

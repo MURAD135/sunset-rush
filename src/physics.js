@@ -19,7 +19,7 @@ export class ArcadePhysics {
     this.player=make(false);this.rivals=Array.from({length:rivalCount},()=>make(true));
     this.contacts=0;
   }
-  move(player, rivals, dt = FIXED_STEP) {
+  move(player, rivals, dt = FIXED_STEP, finiteMass=false) {
     this.player.position.set(player.x,.65+(player.contactHeight||0),player.z);
     this.player.quaternion.setFromEuler(-(player.contactPitch||0),player.th,player.contactRoll||0,'YXZ');
     this.player.velocity.set(Math.sin(player.mv)*player.v,0,Math.cos(player.mv)*player.v);
@@ -36,7 +36,15 @@ export class ArcadePhysics {
       const first=contact.bi===this.player;
       if(!first&&contact.bj!==this.player)continue;
       this.contacts++;
-      const deltaV=Math.max(0,contact.multiplier*dt/this.player.mass);
+      let deltaV=Math.max(0,contact.multiplier*dt/this.player.mass);
+      if(finiteMass){
+        const other=first?contact.bj:contact.bi,relative=this.rivals.indexOf(other);
+        const mass=rivals[relative]?.mass??other.mass;
+        const share=mass/(this.player.mass+mass);
+        const closing=(other.velocity.x-Math.sin(player.mv)*player.v)*contact.ni.x+
+          (other.velocity.z-Math.cos(player.mv)*player.v)*contact.ni.z;
+        deltaV=Math.max(0,(first?-1:1)*closing)*1.08*share;
+      }
       if(this.impact&&this.impact.deltaV>=deltaV)continue;
       const arm=first?contact.ri:contact.rj,sin=Math.sin(player.th),cos=Math.cos(player.th);
       const normal=contact.ni,sign=first?-1:1;
@@ -44,7 +52,14 @@ export class ArcadePhysics {
         side:sign*(normal.x*cos-normal.z*sin),up:sign*normal.y,forward:sign*(normal.x*sin+normal.z*cos)};
     }
     player.x=this.player.position.x;player.z=this.player.position.z;
-    if(this.contacts)player.v=Math.min(player.v,Math.hypot(this.player.velocity.x,this.player.velocity.z));
+    if(finiteMass&&this.impact){
+      const hit=this.impact,a=player.mv-player.th;
+      const forward=Math.cos(a)*player.v+hit.deltaV*hit.forward;
+      const lateral=Math.sin(a)*player.v+hit.deltaV*hit.side;
+      player.v=Math.max(0,Math.min(player.v,forward));
+      hit.lateral=lateral;
+      player.mv=player.th+Math.atan2(lateral,Math.max(1,forward));
+    }else if(this.contacts)player.v=Math.min(player.v,Math.hypot(this.player.velocity.x,this.player.velocity.z));
     return this.contacts;
   }
 }

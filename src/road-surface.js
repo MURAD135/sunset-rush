@@ -26,12 +26,16 @@ export function chassisImpulse(s,spec,hit){
 }
 // Each contact measures the surface below its own spring mount. Integrate
 // sprung heave, pitch and roll at the same fixed cadence as the drivetrain.
-export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
+export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1,tuning=null){
   const sn=Math.sin(heading),cs=Math.cos(heading),half=(spec.trackWidth??1.6)*.5;
   const front=spec.wheelbase*(1-spec.frontWeight),rear=spec.wheelbase*spec.frontWeight;
   const s=state.suspension??={y:height(x,z),pitch:0,roll:0,vy:0,vp:0,vr:0};
   const cg=spec.cg??.5,sin=Math.sin(s.roll),cos=Math.cos(s.roll);
   const cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),upright=cos*cp;
+  // Read both ends of each anti-roll bar at the same instant.
+  const corners=state.wheels,bar=tuning?.bar??0;
+  const frontBar=bar*((corners[0].compression||0)-(corners[1].compression||0));
+  const rearBar=bar*.78*((corners[2].compression||0)-(corners[3].compression||0));
   let contactArm=0,pitchContactArm=0,force=0,pitchMoment=0,rollMoment=0,frontHeight=0,rearHeight=0;
   for(let i=0;i<4;i++){
     const f=i<2,arm=f?front:-rear,side=i%2===0?-half:half,w=state.wheels[i];
@@ -43,11 +47,12 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
     const terrainRate=w.ground===undefined?0:(h-w.ground)/dt;
     const velocity=s.vy+s.vp*along+s.vr*lateral*cp-Math.max(-9,Math.min(9,terrainRate));
     const rest=spec.mass*9.81*(f?spec.frontWeight:1-spec.frontWeight)*.5;
-    const damping=3600*Math.sqrt(springScale)*(1-(w.damperDamage||0)*.82);
+    const damping=(tuning?(velocity<0?3050:4120)*tuning.damping:3600)*Math.sqrt(springScale)*(1-(w.damperDamage||0)*.82);
     // Progressive elastomer stops engage in the last 45 mm of compression.
     const stopTravel=Math.min(.13,Math.max(0,deflection-.085));
     const bumpForce=1150000*stopTravel*stopTravel;
-    w.normal=upright<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection+bumpForce-damping*velocity);
+    const link=(i%2?-1:1)*(f?frontBar:rearBar);
+    w.normal=upright<.2||deflection<-.15?0:Math.max(0,rest+36000*springScale*deflection+link+bumpForce-damping*velocity);
     w.ground=h;w.compression=Math.max(-.13,Math.min(.13,deflection));
     force+=w.normal;pitchMoment+=w.normal*along;rollMoment+=w.normal*lateral*cp;contactArm+=w.normal*mountY;pitchContactArm+=w.normal*(arm*sp+mountY*cp);
     // Roof and sill corners support the chassis when it lands on its side or roof.
@@ -68,6 +73,13 @@ export function contactFrame(state,spec,x,z,heading,height,dt,springScale=1){
     pitchMoment+=pitchContactArm*Math.max(-.45,Math.min(.45,roadSlope));
     const w=state.wheels,crossSlope=(w[1].ground-w[0].ground+w[3].ground-w[2].ground)/(4*half*cos);
     rollMoment+=contactArm*Math.max(-.35,Math.min(.35,crossSlope));
+  }
+  // Sprung mass rotates under inertial moments. The resulting spring loads
+  // already contain transfer, so the tire solver must not add it a second time.
+  if(tuning&&upright>.5&&force>0){
+    const supported=Math.min(spec.mass,force/9.81);
+    pitchMoment+=supported*cg*state.ax;
+    rollMoment+=supported*cg*state.ay;
   }
   s.vy+=(force/spec.mass-9.81)*dt;s.vp+=pitchMoment/(spec.mass*spec.wheelbase**2*.24)*dt;
   s.vr+=rollMoment/(spec.mass*.75)*dt;s.vr*=Math.exp(-.18*dt);

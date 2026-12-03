@@ -196,7 +196,7 @@ function setCar(i){ty=i;cockpit.userData.select(i);if(car){sc.remove(car);dispos
 TY.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.n;b.onclick=()=>{inspected={kind:'car',id:i};setCar(i);rememberEquipment();refreshShop()};$('cs').appendChild(b)});
 ['خصم سهل','خصم متوسط','خصم صعب'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i==1)b.className='on';b.onclick=()=>{dif=i;[...$('df').children].forEach((x,j)=>x.classList.toggle('on',j==i))};$('df').appendChild(b)});
 setCar(0);
-const ai=[{m:makeCar('#ffb547',3),v:40,sk:1.02,ne:1,bl:-4},{m:makeCar('#f4f1ea',5),v:44,sk:.98,ne:1,bl:4},{m:makeCar('#2a9d8f',4),v:42,sk:1,ne:1,bl:-1.5},{m:makeCar('#9b5de5',1),v:41,sk:1.01,ne:1,bl:1.5}];ai.forEach(a=>{installCarLOD(a.m,a.m.userData.width);sc.add(a.m);});
+const ai=[{mass:cars[3].mass,m:makeCar('#ffb547',3),v:40,sk:1.02,ne:1,bl:-4},{mass:cars[5].mass,m:makeCar('#f4f1ea',5),v:44,sk:.98,ne:1,bl:4},{mass:cars[4].mass,m:makeCar('#2a9d8f',4),v:42,sk:1,ne:1,bl:-1.5},{mass:cars[1].mass,m:makeCar('#9b5de5',1),v:41,sk:1.01,ne:1,bl:1.5}];ai.forEach(a=>{installCarLOD(a.m,a.m.userData.width);sc.add(a.m);});
 const reserves=[];
 const drivePhysics=new ArcadePhysics(6), simulationClock=new FixedClock();
 
@@ -336,8 +336,8 @@ function race(dt){
     const T=TY[ty],GR=[1,.82,.62][sfc]*[1,.85,.75][wxs]*(1+.06*levels[1])*(slip>0?.35:1)*(K.h&&P.v>12?.42:1);if(!dynamicRace)P.th+=P.steer*(K.h?1.65:1.1)*SS*T.hd*(.75+.25*GR)/(1+P.v/60)*Math.min(1,P.v/8)*dt;
     const off=!harbourDrive&&offd(P.x,P.z)>W/2+1,nos=!!(!reversing&&K.n&&!P.nl&&gas&&!off);if(nos&&!nosOn){if(!dynamicRace)P.v+=4;bip(320,.4,'sawtooth',.1);try{navigator.vibrate(40)}catch(e){}}nosOn=nos;P.nt=clamp(P.nt+(nos?-26/(1+.12*levels[2]):5*(1+.25*levels[2]))*dt,0,100);if(P.nt<=0)P.nl=1;else if(P.nt>=25)P.nl=0;const mx=((off?T.off:T.mx*(1+.04*levels[0]))+(nos?22:0))*(.7+.3*GR);
     if(dynamicRace){
-      contactFrame(dynamics,cars[ty],P.x,P.z,P.th,ground,dt,activeSetup.spring/100);
-      P.v=advanceDynamics(dynamics,cars[ty],P.v,{damage:bodyDamage,reverse:reversing,wing:opt.wing,rideHeight:activeSetup.height*.01,finalDrive:activeSetup.final/100,bias:activeSetup.brakes/100,steer:P.steer*SS,gas:gas?Math.max(K.g,AUTO||nos?1:0):0,brake:fin?1:K.b,handbrake:K.h,boost:nos?1:0,grip:(off?.58:1)*[1,.8,.58][sfc]*[1,.8,.65][wxs]*(1+.06*levels[1])*(slip>0?.35:1),engine:levels[0],wet:wxs>0,rainfall:rainfallLevel(),onAsphalt,clutch:K.clutch||0,aids,assisted,manual},dt);
+      contactFrame(dynamics,cars[ty],P.x,P.z,P.th,ground,dt,activeSetup.spring/100*(handling?.spring??1),handling);
+      P.v=advanceDynamics(dynamics,cars[ty],P.v,{tuning:handling,damage:bodyDamage,reverse:reversing,wing:opt.wing,rideHeight:activeSetup.height*.01,finalDrive:activeSetup.final/100,bias:activeSetup.brakes/100,steer:P.steer*SS,gas:gas?Math.max(K.g,AUTO||nos?1:0):0,brake:fin?1:K.b,handbrake:K.h,boost:nos?1:0,grip:(off?.58:1)*[1,.8,.58][sfc]*[1,.8,.65][wxs]*(1+.06*levels[1])*(slip>0?.35:1),engine:levels[0],wet:wxs>0,rainfall:rainfallLevel(),onAsphalt,clutch:K.clutch||0,aids,assisted,manual},dt);
       if(reversing){
         P.v=Math.min(P.v,8);P.th-=dynamics.yawRate*dt;P.mv=P.th+Math.PI-dynamics.slipAngle;
       }else{P.th+=dynamics.yawRate*dt;P.mv=P.th+dynamics.slipAngle;}
@@ -360,7 +360,8 @@ function race(dt){
       const driver={x:P.x,z:P.z,heading:P.mv,speed:P.v};
       for(const vehicle of portTraffic)vehicle.update(dt,driver,portTraffic);
     }
-    const contacts=drivePhysics.move(P,harbourDrive?portTraffic:trial?[]:ai.map(a=>{const p=cl(a.cum,a.o,a.br|0);return{x:p[0],z:p[1],height:ground(p[0],p[1]),heading:p[2],speed:a.speed||0};}),dt);
+    const contacts=drivePhysics.move(P,harbourDrive?portTraffic:trial?[]:ai.map(a=>{const p=cl(a.cum,a.o,a.br|0);return{x:p[0],z:p[1],height:ground(p[0],p[1]),heading:p[2],speed:a.speed||0,mass:a.mass};}),dt,!!handling);
+    if(handling&&contacts){dynamics.lateral=drivePhysics.impact.lateral;}
     if(contacts&&hc<=0&&approachSpeed>5){const hit=drivePhysics.impact;
       if(dynamicRace&&hit.deltaV>1)chassisImpulse(dynamics.suspension,cars[ty],hit);
       recordImpact(Math.max(7,(approachSpeed-P.v)*3,hit.deltaV*2.5),hit.x,hit.z);hits++;CB=1;shk=.18;hc=.3;burst(P.x,P.z);}
@@ -368,7 +369,7 @@ function race(dt){
     if(harbourDrive){if(constrainHarbour(P,harbourLots)&&hc<=0){recordImpact(P.v);P.v*=.5;hc=.3;shk=.18;}}
     else {const bo=offd(P.x,P.z),lim=inTun()?W/2+1.3:W/2+3.8;if(bo>lim){const t=Math.atan2(P.z,P.x),q=cl(t,0,NB),s=lim/bo;P.x=q[0]+(P.x-q[0])*s;P.z=q[1]+(P.z-q[1])*s;let d=q[2]-P.th;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;if(Math.abs(d)<2.2){P.th+=d*Math.min(1,dt*5);P.mv+=(P.th-P.mv)*Math.min(1,dt*8)}if(hc<=0&&P.v>12){const dx=P.x-q[0],dz=P.z-q[1],size=Math.hypot(dx,dz)||1;
         const side=(dx*Math.cos(P.th)-dz*Math.sin(P.th))/size,nose=(dx*Math.sin(P.th)+dz*Math.cos(P.th))/size;
-        recordImpact(P.v*(.25+.75*Math.abs(nose)),side,nose*2.2);burst(P.x,P.z);hits++;CB=1;shk=.3;P.v*=.6;hc=.35;try{navigator.vibrate(50)}catch(e){}}else P.v*=1-dt*.8}}fxEmit(dt,off,nos);
+        recordImpact(P.v*(.25+.75*Math.abs(nose)),side,nose*2.2);burst(P.x,P.z);hits++;CB=1;shk=.3;P.v*=handling?Math.sqrt(Math.max(0,1-.98*nose*nose)):.6;hc=.35;try{navigator.vibrate(50)}catch(e){}}else P.v*=1-dt*.8}}fxEmit(dt,off,nos);
     const ang=Math.atan2(P.z,P.x);
     if(state==='go'){
       const lapFinished=!harbourDrive&&progress.update(ang,P.t,offd(P.x,P.z)<=W/2+4);
