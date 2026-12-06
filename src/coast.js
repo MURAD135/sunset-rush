@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {plantCoast,strand,clouds} from './coastal-art.js';
 import {mapGround} from './terrain-material.js';
 import {addFerry,buildLandscape} from './landscape.js';
 import {buildCoastKerbs} from './coast-kerbs.js';
@@ -10,7 +11,7 @@ import { createCoastLife, createWater, addPalmWind, addBoats, addBirds, addBridg
 
 // Original track layout with locally bundled CC0 coastal scans.
 // Static scenery is merged by material; no per-tree / per-window draw calls.
-export function buildCoast(group, { radius, width, point, radial, ground=()=>0, terrain, night=false }) {
+export function buildCoast(group, { radius, width, point, radial, ground=()=>0, terrain, art=false, night=false }) {
   // Preserve the existing trees and town layout independently of shoreline mesh count.
   let seed = 4244491097;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
@@ -49,7 +50,9 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
     const m=material===green?terrain.grass.clone():material.clone();m.vertexColors=true;m.side=THREE.DoubleSide;
-    if(material===green)mapGround(g,15);add(g,m);
+    if(material===green)mapGround(g,15);
+    if(art&&material===sand){mapGround(g,7);m.map=strand();}
+    add(g,m);
   }
   island(31,-.65,sand);island(15,-.26,green);
   const promenade=[];
@@ -57,8 +60,9 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
     const [x,z,heading]=point(angle,-width/2-12);
     promenade.push([x,ground(x,z)-.08,z,heading+Math.PI/2,.92]);
   }
-  addQuayside(group,promenade,night);
-  const waterMaterial=createWater(life);
+  addQuayside(group,promenade,night,art);
+  if(art)plantCoast(group,point,width,ground);
+  const waterMaterial=createWater(life,art?clouds():null);
   const water=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),waterMaterial);water.rotation.x=-Math.PI/2;water.position.y=-1.1;water.renderOrder=2;group.add(water);
   group.userData.water=waterMaterial;
   addTidalShelves(group,point,width,ground);
@@ -85,7 +89,8 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
   }
   for(let i=0;i<66;i++) {
     const t=i/66*Math.PI*2+.015, side=i%3===0?-1:1;
-    const p=point(t,side*(width/2+9+random()*6));palm(p[0],p[1],7+random()*5,random()*6.28);
+    const p=point(t,side*(width/2+9+random()*6)),h=7+random()*5,a=random()*6.28;
+    if(!art||i%3===1)palm(p[0],p[1],h,a);else for(let j=0;j<10;j++)random();
   }
   // Island hills and cypress clusters on the infield.
   addHeadland(group,terrain.cliff);
@@ -101,7 +106,18 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
       box(23,2.8,5.5,rock,0,8.3,span*end);
     }
     const shoulder=new THREE.SphereGeometry(1,24,12);
-    shoulder.scale(53,13,74);add(shoulder,rock,0,-4,end*296);
+    shoulder.scale(53,13,74);
+    if(art){
+      const p=shoulder.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i);
+        p.setY(i,p.getY(i)+1.5*Math.sin(x*.21)*Math.cos(z*.12)+.55*Math.sin(z*.75+x*.27));
+      }
+      shoulder.computeVertexNormals();mapGround(shoulder,8);
+    }
+    const footing=art?terrain.cliff.clone():rock;
+    if(art){footing.color.setHex(0x918371);footing.envMapIntensity=.25;}
+    add(shoulder,footing,0,-4,end*296);
     box(20,1.1,26,dark,0,9.5,end*272);
   }
   for(const z of [-150,150]) {
@@ -152,11 +168,18 @@ export function buildCoast(group, { radius, width, point, radial, ground=()=>0, 
   }
   // Start/finish gantry and checkered line aligned with the actual circuit tangent.
   const start=point(0), finishMaterial=new THREE.MeshBasicMaterial({color:'#f5ecdb'});
-  for(let j=0;j<2;j++)for(let i=0;i<22;i++)if((i+j)%2===0)box(width/22,.018,.8,finishMaterial,start[0]-width/2+(i+.5)*width/22,.064,j*.8-.4);
+  for(let j=0;j<2;j++)for(let i=0;i<22;i++)if((i+j)%2===0)box(width/22,.018,.8,finishMaterial,start[0]-width/2+(i+.5)*width/22,art?.084:.064,j*.8-.4);
   for(const side of [-1,1])box(.7,9.5,.9,dark,start[0]+side*(width/2+1.6),4.75,2);
   box(width+4,1.5,1,dark,start[0],9.5,2);
   const sign=document.createElement('canvas');sign.width=1024;sign.height=128;
   const sx=sign.getContext('2d');sx.fillStyle='#142a36';sx.fillRect(0,0,1024,128);sx.fillStyle='#ffbe70';sx.font='italic 900 65px sans-serif';sx.textAlign='center';sx.fillText('SUNSET  /  RUSH',512,86);
+  if(art){
+    sx.fillStyle='#0b202c';sx.fillRect(0,0,1024,128);
+    for(const x of [0,840])for(let i=0;i<7;i++){
+      sx.fillStyle=i%2?'#fa5c32':'#ffba55';sx.setTransform(1,0,-.36,1,x+38+i*23,0);sx.fillRect(0,0,14,128);
+    }
+    sx.resetTransform();sx.font='italic 900 60px Arial';sx.fillStyle='#fff6e4';sx.fillText('GOLDEN COAST',512,85);
+  }
   const signTex=new THREE.CanvasTexture(sign);signTex.encoding=THREE.sRGBEncoding;
   const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(width+2,1.8),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));signMesh.position.set(start[0],9.5,1.45);signMesh.rotation.y=Math.PI;group.add(signMesh);
   const shore={pine:[],bluff:[],terminal:[],agave:[]};

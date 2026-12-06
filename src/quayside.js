@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {weatherStone} from './coastal-art.js';
 import packed from './assets/quayside.json';
 
 export function bakedGeometry(packed){
@@ -14,9 +15,10 @@ export function bakedGeometry(packed){
   const geo=indexed.toNonIndexed();indexed.dispose();geo.computeVertexNormals();
   return geo;
 }
-export function addQuayside(group,placements,night=false){
+export function addQuayside(group,placements,night=false,art=false){
   const geo=bakedGeometry(packed);
   const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82});
+  if(art)weatherStone(geo,mat);
   mat.onBeforeCompile=s=>{
     s.uniforms.litWindows={value:night?1:0};
     s.vertexShader='varying vec3 masonry;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmasonry=position;');

@@ -1,7 +1,7 @@
 import * as T from 'three';
 
-export function createPaintProbe(renderer,scene){
-  const target=new T.WebGLCubeRenderTarget(128);
+export function createPaintProbe(renderer,scene,size=128){
+  const target=new T.WebGLCubeRenderTarget(size);
   const camera=new T.CubeCamera(.25,1200,target);
   const map={value:target.texture},strength={value:0};
   let face=0,elapsed=0,ready=0;
@@ -23,13 +23,13 @@ export function createPaintProbe(renderer,scene){
   }
   function update(dt,enabled,car,cockpit){
     if(!enabled){strength.value=0;ready=0;return;}
-    elapsed+=dt;if(elapsed<.09&&ready===6)return;elapsed=0;
+    elapsed+=dt;if(elapsed<(size>128?.016:.09)&&ready===6)return;elapsed=0;
     camera.position.copy(car.position);camera.position.y+=1;camera.updateMatrixWorld(true);
     const old=renderer.getRenderTarget(),outside=car.visible,inside=cockpit.visible;
     car.visible=false;cockpit.visible=false;
     try{renderer.setRenderTarget(target,face);renderer.render(scene,camera.children[face]);}
     finally{renderer.setRenderTarget(old);car.visible=outside;cockpit.visible=inside;}
-    face=(face+1)%6;ready=Math.min(6,ready+1);strength.value=ready===6?.38:0;
+    face=(face+1)%6;ready=Math.min(6,ready+1);strength.value=ready===6?(size>128?.66:.38):0;
   }
   return {bind,update};
 }

@@ -23,3 +23,9 @@ The GT vertical slice adapts Car Concept by Eric Chadwick, © 2024 Darmstadt Gra
 Golden Coast uses Poly Haven's Coast Rocks 05 photogrammetry and Asphalt 04 (Sergej Majboroda and Jenelle van Heerden). The ledge was decimated with its UV atlas intact. Both use locally encoded 2K colour, tangent normal and packed surface maps. [Coast Rocks 05](https://polyhaven.com/a/coast_rocks_05) · [Asphalt 04](https://polyhaven.com/a/asphalt_04) · [CC0](https://polyhaven.com/license)
 
 For the GT and coast authoring inputs, run `node scripts/fetch-gt-coast.mjs`. Run `scripts/prepare-gt-coast.py` and then `scripts/fit-gt-fascia.py` in Blender. Run `node scripts/pack-coast-maps.mjs` with a local Chromium executable configured in CHROMIUM_PATH. The editable scenes and source downloads go to the ignored local review folder.
+
+## Golden Coast photographic pass
+
+All new source assets are [Poly Haven CC0](https://polyhaven.com/license). The game embeds a tone-mapped [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02), [Coast Sand Rocks 02](https://polyhaven.com/a/coast_sand_rocks_02), and transparent Cycles renders of [Island Tree 01](https://polyhaven.com/a/island_tree_01), [Wild Rooibos Bush](https://polyhaven.com/a/wild_rooibos_bush) and [Shrub 01](https://polyhaven.com/a/shrub_01). The game uses intersecting foliage cards to keep the original high-density meshes out of the race loop. The adapted GT retains the Car Concept attribution above.
+
+Run node scripts/fetch-dynamic.mjs to fetch and verify source files. Run scripts/bake-dynamic.py in Blender with Cycles OptiX. The two diffuse files strand.jpg and stucco.jpg are copied unchanged to src/assets/coast-strand.jpg and src/assets/coast-stucco.jpg.

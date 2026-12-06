@@ -4,7 +4,7 @@ import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtil
 // Original procedural textures, geometry and animation. No simulation state is read or written.
 export function createCoastLife(){return{time:{value:0},day:{value:1},motion:{value:1},detail:{value:1},birds:null,traffic:null};}
 
-export function createWater(life){
+export function createWater(life,skyMap=null){
   const size=128,data=new Uint8Array(size*size*4);
   // A periodic, baked wave field replaces high-contrast stripe interference.
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -15,9 +15,10 @@ export function createWater(life){
   }
   const ripple=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);ripple.wrapS=ripple.wrapT=THREE.RepeatWrapping;ripple.magFilter=THREE.LinearFilter;ripple.minFilter=THREE.LinearMipMapLinearFilter;ripple.generateMipmaps=true;ripple.needsUpdate=true;
   return new THREE.ShaderMaterial({
-    uniforms:{time:life.time,detail:life.detail,daylight:life.day,ripple:{value:ripple}},
+    uniforms:{time:life.time,detail:life.detail,daylight:life.day,ripple:{value:ripple},cloudMap:{value:skyMap}},
+    defines:skyMap?{PHOTO_BAY:1}:{},
     vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
-    fragmentShader:`varying vec3 world;uniform sampler2D ripple;uniform float time,detail,daylight;
+    fragmentShader:`varying vec3 world;uniform sampler2D ripple,cloudMap;uniform float time,detail,daylight;
       void main(){
         vec2 uv=world.xz*.019;
         vec2 a=texture2D(ripple,uv+vec2(time*.009,-time*.006)).rg-.5;
@@ -44,6 +45,12 @@ export function createWater(life){
           sea=mix(sea,sky,min(.85,.16+.77*fresnel));
         }
         sea=mix(sea,vec3(.66,.42,.25),distanceFog*.7);
+        #ifdef PHOTO_BAY
+          vec3 reflectedRay=reflect(-view,normal);
+          vec2 photoUV=vec2(atan(reflectedRay.z,-reflectedRay.x)/6.283185+.31,asin(clamp(abs(reflectedRay.y),0.,1.))/3.1415926+.518);
+          vec3 skyLight=pow(texture2D(cloudMap,photoUV).rgb,vec3(2.2));
+          sea=mix(vec3(.009,.135,.16),skyLight*vec3(.35,.69,.86),.1+.51*clamp(fresnel,0.,1.))+glint*vec3(1.65,1.2,.83);
+        #endif
         vec3 moon=normalize(vec3(-.24,.28,.91));
         float glitter=pow(max(dot(reflect(-view,normal),moon),0.),100.);
         vec3 night=mix(vec3(.003,.009,.017),vec3(.024,.044,.067),fresnel)+vec3(.16,.24,.34)*glitter;

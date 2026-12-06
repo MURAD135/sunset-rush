@@ -41,7 +41,7 @@ const proportions=[
  [1,1,1,0],[1.08,.83,1.01,-.18],[.92,1.13,.86,.25],[1.04,.90,.96,-.08],
  [1.04,.97,1.12,-.16],[.97,1.09,1.03,.28],[1.06,1.03,1.10,-.24],[1,.95,1.06,.19]
 ];
-export function buildFastback(color,opt,reflection,glow,model=0){
+export function buildFastback(color,opt,reflection,glow,model=0,art=false){
  const [,height,,rake]=proportions[model],spec=cars[model];
  const width=spec.trackWidth/1.84,length=spec.wheelbase/2.8;
  const car=new T.Group(),body=new T.Group();car.add(body);
@@ -82,6 +82,17 @@ export function buildFastback(color,opt,reflection,glow,model=0){
  }
  if(model===0){
    addGTBody(body,{paint,glass,rubber,carbon,alloy,led,tail,reflection},opt.stripe);
+   if(art){
+     glass.color.setHex(0x1a3344);glass.opacity=.72;glass.envMapIntensity=1.5;
+     paint.metalness=.79;paint.roughness=opt.fin===1?.58:.165;paint.envMapIntensity=.83;
+     alloy.color.setHex(opt.rim||0x89959e);alloy.roughness=.19;
+     for(const side of [-1,1]){
+       line([[side*.92,.22,1.06],[side*.997,.20,.62],[side*1.01,.19,-.65],[side*.97,.28,-1.03]],.036,carbon);
+       line([[side*.84,.205,1.84],[side*.71,.17,2.08],[side*.37,.154,2.24],[0,.15,2.26]],.028,carbon);
+       for(let k=0;k<3;k++)slab(side*(.16+k*.126),.24,-2.065,.032,.112,.29,carbon);
+     }
+     body.scale.set(1.028,.97,1.015);
+   }
    const fasciaMats={bezel:lens,inlet:rubber,vanes:carbon,brake:tail};
    for(const [slot,data] of Object.entries(fasciaKit))mesh(panelGeometry(data),fasciaMats[slot]);
    for(const side of [-1,1])tails.push(lamp(side*.81,.74,-1.96,0xff2722,.12));
