@@ -24,6 +24,8 @@ try{
    },`)});
  });
  await page.goto(process.env.GAME_URL+'/?test#'+(phase==='before'?'handling':'dynamic'));await page.waitForFunction(()=>window.__sunset);
+ // Keep suspension settling and the chase-camera pose identical across artwork revisions.
+ await page.selectOption('#gtMode','sport');
  await page.locator('#mGar').click();await page.locator('#tb button').nth(3).click();await page.evaluate(()=>document.querySelectorAll('#tk button')[10].click());
  await page.evaluate(()=>{document.querySelector('#tz button').click();document.querySelector('#wx button').click()});
  await page.evaluate(()=>__sunset.quality(7));await page.locator('#start').click();await page.waitForFunction(()=>!__sunset.diagnostics().loading);

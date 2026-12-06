@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
+const dynamic=process.argv.includes('--dynamic');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=d3d11','--force_high_performance_gpu']});
 try{
  for(const lab of [false,true]){
@@ -11,11 +12,11 @@ try{
   page.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
   await page.context().setOffline(true);
   await page.addInitScript(()=>{localStorage.setItem('sunset-profile-a','protected');});
-  const folder='artifacts/handling/',file=lab?'Handling-Lab.html':'Sunset-Rush-Handling.html';
+  const folder=dynamic?'artifacts/dynamic/':'artifacts/handling/',file=lab?'Handling-Lab.html':'Sunset-Rush-Handling.html';
   await page.goto(pathToFileURL(resolve(folder+file)).href);
   await page.waitForSelector('#gtMode');
   const loc=id=>page.locator('#'+id);
-  assert.equal(await loc('gtMode').inputValue(),'sport');
+  assert.equal(await loc('gtMode').inputValue(),dynamic?'dynamic':'sport');
   await page.screenshot({path:folder+(lab?'lab-menu':'menu')+'.png'});
   for(const value of ['arcade','simulation','legacy','sport']){
     await loc('gtMode').selectOption(value);
@@ -51,19 +52,22 @@ try{
     assert.equal(await loc('cn2').textContent(),'50');
     await loc('gm').click();await loc('gtMode').selectOption('legacy');
   }
+  if(dynamic)await loc('gtMode').selectOption('dynamic');
   await loc('mPlay').click();await page.keyboard.down('w');
   await page.waitForFunction(()=>Number(document.querySelector('#spd').textContent)>42);
   await page.keyboard.up('w');
+  if(dynamic&&!lab)await page.screenshot({path:folder+'play.png'});
   if(lab){
     await page.waitForSelector('#gtLive');
     const text=await loc('gtLive').textContent();
-    assert.match(text,/SPORT.*ms[\s\S]*rpm[\s\S]*Yaw[\s\S]*RR/);assert.doesNotMatch(text,/NaN|undefined/);
+    assert.ok(text.includes(dynamic?'DYNAMIC':'SPORT'));
+    assert.match(text,/(?:DYNAMIC|SPORT).*ms[\s\S]*rpm[\s\S]*Yaw[\s\S]*RR/);assert.doesNotMatch(text,/NaN|undefined/);
     await page.screenshot({path:folder+'lab-drive.png'});
     await page.keyboard.press('F2');await loc('gtLive').waitFor({state:'hidden'});
   }else assert.equal(await loc('gtLive').count(),0);
   await page.keyboard.press('Escape');
   const speed=await loc('spd').textContent();
-  for(const name of ['legacy','arcade','sport','simulation']){
+  for(const name of ['legacy','arcade','sport','simulation',...(dynamic?['dynamic']:[])]){
     await loc('gtPauseMode').selectOption(name);
     assert.equal(await loc('gtMode').inputValue(),name);
     assert.equal(await loc('spd').textContent(),speed);

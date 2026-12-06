@@ -10,7 +10,7 @@ try{
    const res=await route.fetch(),body=await res.text();
    await route.fulfill({response:res,body:body.replace('window.__sunset={','window.__sunset={signals:()=>[P.t,P.v,P.steer,dynamics.yawRate,dynamics.slipAngle,cam.quaternion.y],')});
  });
- await p.goto(process.env.GAME_URL+'/?test#'+(profile==='legacy'?'gt-coast':'handling'));
+ await p.goto(process.env.GAME_URL+'/?test#'+(profile==='legacy'?'gt-coast':profile==='dynamic'?'dynamic':'handling'));
  await p.waitForFunction(()=>window.__sunset);
  if(profile!=='legacy')await p.selectOption('#gtMode',profile);
  await p.evaluate(()=>{__sunset.quality(7);__sunset.start()});

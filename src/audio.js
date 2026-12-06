@@ -40,7 +40,7 @@ export class RaceAudio {
     this.cues=[voice('sine'),voice('sine')];
   }
   target(param,value,time=.06){param.setTargetAtTime(value,this.context.currentTime,time);}
-  update({active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,interior=false,tunnel=false,surface=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
+  update({dynamic=false,active=false,muted=false,speed=0,throttle=0,car=0,nitro=false,drift=0,weather=0,load=0,rpm=0,gear=0,interior=false,tunnel=false,surface=0,mixer={engine:1,road:1,effects:1},nearest=null}={}){
     const v=engineVoice(speed,throttle,car);
     if(this.voiceCar!==car){
       if(v.electric)this.engine.source.type='sine';else this.engine.source.setPeriodicWave(this.exhaustWaves[car]);
@@ -48,6 +48,11 @@ export class RaceAudio {
     }
     this.effectsVolume=mixer.effects;
     if(rpm){const cylinders=[6,10,4,8,12,5,8,1][car];v.frequency=v.electric?85+rpm*.039:rpm*cylinders/120;v.cutoff=300+rpm*.17+throttle*550+load*420;}
+    if(dynamic&&active){
+      const pull=clamp(load*throttle,0,1);
+      v.gain*=1+.29*pull;v.cutoff+=620*pull+160*clamp(speed/48,0,1);
+      drift=Math.pow(clamp(drift,0,1),.8);
+    }
     if(active&&gear&&this.lastGear&&gear!==this.lastGear)this.cue(105,.075,'triangle',.045);
     this.lastGear=gear;
     this.target(this.rival.source.frequency,48+(nearest?.speed||0)*2.2);

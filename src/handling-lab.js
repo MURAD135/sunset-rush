@@ -24,6 +24,7 @@ export function installLab(dialog,profile){
  document.getElementById('gtMode').addEventListener('change',()=>table.replaceChildren());
  tests.querySelector('button').onclick=()=>{
    const modes=['legacy','arcade','sport','simulation'];
+   if(document.querySelector('#gtMode option[value="dynamic"]'))modes.push('dynamic');
    const rows=modes.map(name=>measurements(name===profile()?.name?profile():handlingProfile(name),surface.selectedIndex===1));
    table.innerHTML='<tr><th>GT</th>'+modes.map(name=>'<th>'+name+'</th>').join('')+'</tr>'+
     rows[0].map(([key],i)=>'<tr><td>'+key+'</td>'+rows.map(r=>'<td>'+r[i][1]+'</td>').join('')+'</tr>').join('');

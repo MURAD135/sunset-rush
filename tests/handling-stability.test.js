@@ -8,7 +8,7 @@ import {laneChange} from '../src/handling-bench.js';
 import {steeringResponse} from '../src/driving.js';
 import {ChaseCamera} from '../src/presentation.js';
 
-for(const mode of ['arcade','sport','simulation'])for(const wet of [false,true]){
+for(const mode of ['arcade','sport','simulation','dynamic'])for(const wet of [false,true]){
  test(mode+' settles after a gentle steering pulse from 180 km/h '+(wet?'wet':'dry'),()=>{
   const s=createDynamics(),tuning=handlingProfile(mode),spec=cars[0],dt=1/60;
   let v=50,steer=0,peak=0,tail=0;

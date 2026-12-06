@@ -28,3 +28,18 @@ test('audio resume handles successful, rejected and synchronously denied browser
 test('suspend silences audio and handles unsupported or interrupted contexts',async()=>{
  const ctx=context(),audio=new RaceAudio(ctx);audio.update({active:true,speed:40});ctx.suspend=async()=>{};assert.equal(await audio.suspend(),true);assert.equal(audio.master.gain.value,0);ctx.suspend=()=>Promise.reject(new Error('closed'));assert.equal(await audio.suspend(),false);audio.dispose();
 });
+
+test('Dynamic conveys GT engine load and early scrub without overriding mute or the mixer',()=>{
+ const audio=new RaceAudio(context());
+ const run=(dynamic,extra={})=>{
+   audio.update({active:true,dynamic,load:.82,speed:28,rpm:4500,throttle:.92,drift:.26,...extra});
+   return [audio.engine.gain.gain.value,audio.engine.filter.frequency.value,audio.skid.gain.value];
+ };
+ const base=run(false),live=run(true);
+ assert.ok(live.every((value,i)=>value>base[i]));
+ assert.deepEqual(run(false),base);
+ run(true,{muted:true});assert.equal(audio.master.gain.value,0);
+ const quiet=run(true,{mixer:{engine:0,road:0,effects:0}});
+ assert.equal(quiet[0],0);assert.equal(quiet[2],0);
+ audio.dispose();
+});

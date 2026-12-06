@@ -14,7 +14,7 @@ export function engineTorque(spec,rpm){
 }
 // Resolve longitudinal and lateral forces against the four sprung contacts.
 export function advanceDynamics(state,spec,speed,input,dt){
-  const tuning=input.tuning;
+  const tuning=input.tuning,dynamic=tuning?.name==='dynamic';
   const {wheels}=state,ev=spec.redline>10000,split=spec.drive==='AWD'?.5:spec.drive==='FWD'?1:0;
   const wheelSpeed=(wheels[0].omega+wheels[1].omega)*.5*split+(wheels[2].omega+wheels[3].omega)*.5*(1-split);
   const transmission=tuning?gtRatios:ratios;
@@ -26,12 +26,18 @@ export function advanceDynamics(state,spec,speed,input,dt){
   state.rpm=limit(wheelSpeed*ratio*30/Math.PI,ev?0:900,spec.redline);
   state.shiftTime=Math.max(0,state.shiftTime-dt);
   if(!input.reverse&&!ev&&!input.manual&&!state.shiftTime){
-    if(state.rpm>spec.redline*(tuning?.92:.9)&&state.gear<6)changeGear(state,1,tuning?.shift);
-    else if(state.rpm<spec.redline*(tuning?(gas>.65?.48:.31):.35)&&state.gear>1)changeGear(state,-1,tuning?.shift);
+    // Hold a lower gear under load. Require headroom after a downshift to prevent hunting.
+    const hardPull=dynamic&&gas>.7;
+    const upshift=hardPull?.956:tuning?.92:.9;
+    const lowerRpm=state.gear>1?state.rpm*transmission[state.gear-2]/transmission[state.gear-1]:Infinity;
+    const kickdown=hardPull&&lowerRpm<spec.redline*.815&&hand<.15;
+    if(state.rpm>spec.redline*upshift&&state.gear<6)changeGear(state,1,tuning?.shift);
+    else if(state.gear>1&&(kickdown||state.rpm<spec.redline*(tuning?(gas>.65?.48:.31):.35)))changeGear(state,-1,tuning?.shift);
     ratio=transmission[state.gear-1]*(input.finalDrive??finalDrive);
   }
   if(input.reverse)ratio=ev?8.4:3.16*finalDrive;
-  const steer=input.steer*(1-.16*(input.damage||0))*.48/(1+speed*.042);
+  const precision=dynamic?1.1-.18*limit((speed-15)/30,0,1):1;
+  const steer=input.steer*(1-.16*(input.damage||0))*.48*precision/(1+speed*.042);
   state.steerAngle=steer;
   // Stock GT V6, normalized at the rated torque peak. No extra boost hardware.
   const n=state.rpm/spec.redline;
@@ -113,12 +119,13 @@ export function advanceDynamics(state,spec,speed,input,dt){
   if(input.assisted&&input.aids?.[2]!==false){
     const saturation=limit((Math.abs(state.slipAngle)-.055)/.18,0,1);
     if(tuning){
-      // Let the rear rotate on entry. Restore alignment as the handbrake is released.
-      const gain=tuning.assist*saturation*(4.8-2.1*hand);
+      // Allow rotation on entry, then catch the slide as the lever comes up.
+      const counter=dynamic?limit(input.steer*state.slipAngle*8,0,1):0;
+      const gain=tuning.assist*saturation*(dynamic?5.4-4.35*hand+counter:4.8-2.1*hand);
       const target=limit(state.slipAngle*1.7,-.5,.5);
       // A small stability moment only after release at high speed. Preserve turn-in,
       // driver countersteer, handbrake rotation and free tire relaxation.
-      const returning=tuning.name==='simulation'&&input.centered!==false&&!input.handbrake;
+      const returning=(dynamic||tuning.name==='simulation')&&input.centered!==false&&!input.handbrake;
       const centered=returning?limit(1-Math.abs(input.steer)/.08,0,1):0;
       const fast=limit((speed-35)/15,0,1);
       const settle=centered*fast*1.1;

@@ -21,15 +21,21 @@ export function createPaintProbe(renderer,scene,size=128){
     };
     material.needsUpdate=true;
   }
-  function update(dt,enabled,car,cockpit){
+  function update(dt,enabled,car,cockpit,detailed=false){
     if(!enabled){strength.value=0;ready=0;return;}
-    elapsed+=dt;if(elapsed<(size>128?.016:.09)&&ready===6)return;elapsed=0;
+    elapsed+=dt;if(elapsed<(detailed?.008:.09)&&ready===6)return;elapsed=0;
     camera.position.copy(car.position);camera.position.y+=1;camera.updateMatrixWorld(true);
     const old=renderer.getRenderTarget(),outside=car.visible,inside=cockpit.visible;
+    // The probe hides the body. Reserve shadow updates for the main camera.
+    const pending=renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate=false;
     car.visible=false;cockpit.visible=false;
     try{renderer.setRenderTarget(target,face);renderer.render(scene,camera.children[face]);}
-    finally{renderer.setRenderTarget(old);car.visible=outside;cockpit.visible=inside;}
-    face=(face+1)%6;ready=Math.min(6,ready+1);strength.value=ready===6?(size>128?.66:.38):0;
+    finally{
+      renderer.shadowMap.needsUpdate=pending;
+      car.visible=outside;cockpit.visible=inside;renderer.setRenderTarget(old);
+    }
+    face=(face+1)%6;ready=Math.min(6,ready+1);strength.value=ready===6?(detailed?.66:.38):0;
   }
   return {bind,update};
 }

@@ -3,8 +3,9 @@ import {build} from 'esbuild';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 
-const handling=process.argv.includes('--handling');
-const output=handling?'artifacts/handling':'artifacts/review';
+const dynamic=process.argv.includes('--dynamic');
+const handling=dynamic||process.argv.includes('--handling');
+const output=dynamic?'artifacts/dynamic':handling?'artifacts/handling':'artifacts/review';
 const dist = path.resolve(handling?output+'/dist':'dist');
 let html = await readFile(path.join(dist, 'index.html'), 'utf8');
 const entry = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/)[1];
@@ -19,12 +20,15 @@ html = html.replace(/<script type="module"[^>]+><\/script>/, '')
   .replace('</body>', () => '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script></body>');
 if(handling){
   // Set the isolated mode before game initialization, even with a stray file URL fragment.
-  html=html.replace('<head>', '<head><script>if(location.hash!=="#handling-lab")location.hash="handling"</script>');
-  if(!html.includes('location.hash="handling"'))throw Error('Missing preview entry point');
+  const mode=dynamic?'dynamic':'handling';
+  html=html.replace('<head>', `<head><script>if(location.hash!=="#${mode}-lab")location.hash="${mode}"</script>`);
+  if(!html.includes(`location.hash="${mode}"`))throw Error('Missing preview entry point');
   await writeFile(output+'/Sunset-Rush-Handling.html',html);
-  await writeFile(output+'/Handling-Lab.html','<!doctype html><meta charset="utf-8"><title>GT Handling Lab</title><script>location.replace("./Sunset-Rush-Handling.html#handling-lab")</script>');
+  await writeFile(output+'/Handling-Lab.html','<!doctype html><meta charset="utf-8"><title>GT Handling Lab</title><script>location.replace("./Sunset-Rush-Handling.html#'+mode+'-lab")</script>');
   for(const [name,target] of [['Play GT','Sunset-Rush-Handling'],['Handling Lab','Handling-Lab']]){
-    await writeFile(output+'/'+name+'.cmd','@echo off\r\nstart "" "%~dp0'+target+'.html"\r\n');
+    const chrome='%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe';
+    const preferChrome=dynamic?'if exist "'+chrome+'" (start "" "'+chrome+'" "%~dp0'+target+'.html" & exit /b)\r\n':'';
+    await writeFile(output+'/'+name+'.cmd','@echo off\r\n'+preferChrome+'start "" "%~dp0'+target+'.html"\r\n');
   }
 }else{
   await mkdir('review', {recursive:true});

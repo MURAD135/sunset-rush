@@ -1,11 +1,13 @@
 """Bundle the isolated GT preview. No user files, tests or telemetry are included."""
+import sys
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-out = root / "artifacts" / "handling"
-archive = out / "Sunset-Rush-GT-Windows.zip"
+dynamic = "--dynamic" in sys.argv
+out = root / "artifacts" / ("dynamic" if dynamic else "handling")
+archive = out / ("Sunset-Rush-Dynamic-Windows.zip" if dynamic else "Sunset-Rush-GT-Windows.zip")
 guide = """Sunset Rush 5.0    GT / Golden Coast
 Murad Adnan Khayoon
 
@@ -24,6 +26,11 @@ R                Recover
 F2               Live instruments in Handling Lab
 """
 files = ["Play GT.cmd", "Handling Lab.cmd", "Sunset-Rush-Handling.html", "Handling-Lab.html"]
+if dynamic:
+    guide = guide.replace("Sport", "Dynamic / Sport").replace("Pause", "Pause and switch handling mode")
+    if (out / "Compare.html").exists():
+        files.append("Compare.html")
+        files.extend(f"{stage}-{view}.jpg" for stage in ["before", "after"] for view in ["drive", "coast", "gt", "hud"])
 with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as pack:
     for filename in files:
         pack.write(out / filename, filename)

@@ -43,17 +43,20 @@ export class ChaseCamera {
     const dt=Math.max(0, Math.min(.2, Number.isFinite(elapsed) ? elapsed : 0));
     this.time+=dt;
     const heading=car.heading+angleDelta(car.direction-car.heading)*(mode===2 ? 0 : .22);
-    const distance=mode===2 ? -1.2 : (mode===1 ? 6.5 : 10.5+car.speed*.025)*(tuning?.distance??1);
-    const height=mode===2 ? 1.25 : mode===1 ? 2.6 : 3.8+car.speed*.012;
-    const fov=54+(tuning?12*Math.tanh(car.speed/53):car.speed*.16)+car.boost*7;
+    const dynamic=tuning?.name==='dynamic';
+    // Keep the exit visible as the rear steps out, without following every yaw correction.
+    const slide=dynamic?clamp01(Math.abs(angleDelta(car.direction-car.heading))*3):0;
+    const distance=mode===2 ? -1.2 : (mode===1 ? 6.5 : 10.5+car.speed*.025)*(tuning?.distance??1)+slide*.65;
+    const height=mode===2 ? 1.25 : mode===1 ? 2.6 : dynamic?2.92+car.speed*.009+.32*slide:3.8+car.speed*.012;
+    const fov=54+(dynamic?17*Math.tanh(car.speed/42):tuning?12*Math.tanh(car.speed/53):car.speed*.16)+car.boost*7;
     if (!this.ready) {
       this.heading=heading; this.distance=distance; this.height=height; this.fov=fov;
       this.ready=true;
     } else {
       this.heading+=angleDelta(heading-this.heading)*damping(mode===2?30:tuning?1/tuning.cameraLag:9,dt);
-      this.distance+=(distance-this.distance)*damping(8,dt);
-      this.height+=(height-this.height)*damping(8,dt);
-      this.fov+=(fov-this.fov)*damping(5,dt);
+      this.distance+=(distance-this.distance)*damping(dynamic?12:8,dt);
+      this.height+=(height-this.height)*damping(dynamic?12:8,dt);
+      this.fov+=(fov-this.fov)*damping(dynamic?8:5,dt);
     }
     const out=this.view, fx=Math.sin(this.heading), fz=Math.cos(this.heading);
     // A smooth bounded signal, applied after following; never accumulates drift.

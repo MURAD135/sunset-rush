@@ -3,8 +3,9 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function steeringResponse(current,target,speed,drift,dt,sport=false,tuning=null,source='keyboard'){
   if(tuning){
     if(source==='wheel')return target;
-    const turnRate=source==='pad'?26:tuning.rate/(1+.012*Math.max(0,speed-24));
-    const rate=target*current<0?23:Math.abs(target)<.01?tuning.centering:drift?Math.max(17,turnRate):turnRate;
+    const dynamic=tuning.name==='dynamic';
+    const turnRate=source==='pad'?26:tuning.rate/(1+(dynamic?.019:.012)*Math.max(0,speed-24));
+    const rate=target*current<0?(dynamic?30:23):Math.abs(target)<.01?tuning.centering:drift?Math.max(17,turnRate):turnRate;
     return current+(target-current)*-Math.expm1(-dt*rate);
   }
   if(!sport)return current+(target-current)*Math.min(1,dt*8);

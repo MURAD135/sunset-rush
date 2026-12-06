@@ -42,11 +42,14 @@ export function installHandlingUI({profile,select,lab}){
      rows.append(label);
    }
  }
- const pausePicker=picker.cloneNode(true);
+ if(profile()?.name==='dynamic'){
+   picker.prepend(new Option('Dynamic','dynamic'));picker.value='dynamic';
+ }
+ const pausePicker=picker.cloneNode(true);pausePicker.value=picker.value;
  pausePicker.id='gtPauseMode';
  pausePicker.setAttribute('aria-label','GT / Golden Coast');
  document.getElementById('pzR').before(pausePicker);
- const settings=new Map([['sport',profile()]]);
+ const settings=new Map([[picker.value,profile()]]);
  function change(name){
    if(!settings.has(name))settings.set(name,handlingProfile(name));
    picker.value=pausePicker.value=name;

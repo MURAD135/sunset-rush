@@ -51,7 +51,7 @@ import {installHandlingUI} from './handling-ui.js';
 import {handlingProfile,handlingStore} from './handling.js';
 const handlingReview=preview||['#handling','#handling-lab'].includes(location.hash);
 const gtReview=handlingReview||location.hash==='#gt-coast';
-let selectedHandling=handlingReview?handlingProfile():null,handling=null;
+let selectedHandling=handlingReview?handlingProfile(preview?'dynamic':'sport'):null,handling=null;
 let storage;try{storage=handlingReview?handlingStore(window.sessionStorage):gtReview?window.sessionStorage:window.localStorage;}catch{}
 const saves=new SaveStore(storage,{withLock:navigator.locks?fn=>navigator.locks.request('sunset-rush-profile',fn):null});
 const preferences=JSON.parse(saves.getItem('sunset-preferences')||'{}');
@@ -64,7 +64,7 @@ try{rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-p
 rd.setPixelRatio(Math.min(devicePixelRatio,2));
 rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=.90;
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(48,1,.1,2500);
-const paintProbe=createPaintProbe(rd,sc,preview?256:128);
+const paintProbe=createPaintProbe(rd,sc,preview?512:128);
 const raceAssets=raceWarmup(rd,sc,cam,$('raceLoading'));
 const photo=photoMode(rd,sc,$('photoStudio'));
 const cockpit=makeCockpit();cam.add(cockpit);sc.add(cam);
@@ -594,6 +594,10 @@ function roadDetail(mesh){
     pavementNormal.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());
   }
   const normal=scanned?scanned.normal:ql===7?pavementNormal:null;
+  if(preview&&scanned){
+    const anisotropy=Math.min(ty===0&&ql===7?16:8,rd.capabilities.getMaxAnisotropy());
+    for(const tex of [map,normal,orm])if(tex.anisotropy!==anisotropy){tex.anisotropy=anisotropy;tex.needsUpdate=true;}
+  }
   if(mesh.material.normalMap!==normal){
     mesh.material.normalMap=normal;mesh.material.normalScale.setScalar(preview&&scanned&&ty===0?.72:.35);mesh.material.needsUpdate=true;
   }
@@ -633,9 +637,9 @@ function prepareRender(dt){
   roadRain.value=rainfallLevel();
   if(mode==='race'&&wxs){const cloud=.5+.5*Math.cos(raceElapsed*.042);sc.fog.far=TH[thm].f[1]*(.65-cloud*.17);rain.material.uniforms.rainDensity.value=.7+.3*cloud;}roadClock.value=time;roadRipple.value=ql===7&&!reducedEffects?1:0;
   const mirrorActive=mode==='race'&&roadRain.value>0&&roadRipple.value>0&&!photo.active;
-  reflectedRoad.update(rd,sc,cam,dt,mirrorActive,P.x,P.z,ground,mirrorActive?(rc.userData.reflectHidden??=[...rc.children.filter(m=>m.userData.road),cockpit,rain]):null);
   const golden=rc.visible&&thm===0&&!wxs;
   const art=preview&&ty===0&&TK.coast&&!harbourDrive&&rc.visible;
+  reflectedRoad.update(rd,sc,cam,dt,mirrorActive,P.x,P.z,ground,mirrorActive?(rc.userData.reflectHidden??=[...rc.children.filter(m=>m.userData.road),cockpit,rain]):null,art);
   const daylight=golden&&art;
   if(preview)document.body.classList.toggle('coastalGT',!!art);
   skyM.material=daylight?cloudSky:golden?photoSky:gradientSky;
@@ -664,7 +668,7 @@ function prepareRender(dt){
   shadowTime+=Math.max(0,dt);
   rd.shadowMap.needsUpdate=!!(sun.castShadow&&shadowTime>=1/quality.shadowHz);
   if(rd.shadowMap.needsUpdate)shadowTime=0;
-  paintProbe.update(dt,ql>=6&&!reducedEffects,car,cockpit);
+  paintProbe.update(dt,ql>=6&&!reducedEffects,car,cockpit,art&&ql===7);
   rd.info.reset();
 }
 function updateDiagnostics(dt){
@@ -773,7 +777,7 @@ function sndUpd(){if(!audio)return;let nearest=null,distance=Infinity;
       tireScrub=Math.max(tireScrub,handling?scrub*clamp(wheel.load/3200,0,1)*clamp(P.v/7,0,1):scrub);
     }
   }
-  audio.update({active:replayElapsed===null&&mode==='race'&&!paused&&!document.hidden,muted:!!mute,speed:P.v,throttle:state==='count'?0:handling?(dynamics.throttle||0)*(dynamics.shiftTime?.32:1):Math.max(K.g,AUTO),car:ty,mixer,nearest,interior:cmv===3,tunnel:inTun(),surface:sfc,load:dynamicRace?clamp(dynamics.ax/6,0,1):0,rpm:dynamicRace?dynamics.rpm:0,gear:dynamicRace?dynamics.gear:0,nitro:!!nosOn,drift:tireScrub,weather:wxs});}
+  audio.update({dynamic:handling?.name==='dynamic',active:replayElapsed===null&&mode==='race'&&!paused&&!document.hidden,muted:!!mute,speed:P.v,throttle:state==='count'?0:handling?(dynamics.throttle||0)*(dynamics.shiftTime?.32:1):Math.max(K.g,AUTO),car:ty,mixer,nearest,interior:cmv===3,tunnel:inTun(),surface:sfc,load:dynamicRace?clamp(dynamics.ax/6,0,1):0,rpm:dynamicRace?dynamics.rpm:0,gear:dynamicRace?dynamics.gear:0,nitro:!!nosOn,drift:tireScrub,weather:wxs});}
 let last=performance.now();
 
 const replayLayers=['end','hud','ctl','mm','raceTitle','keysHelp','gearControls'];
