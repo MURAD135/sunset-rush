@@ -1,0 +1,25 @@
+@media(min-width:900px) and (pointer:fine){
+ .coastalGT #raceTitle,.coastalGT #hud .bar .chips,.coastalGT #hud .bar>.chip,.coastalGT #hud .spd{
+   background:linear-gradient(105deg,#09151ff2,#132634cc);border-radius:3px;border-left:5px solid #ff8549;
+   box-shadow:0 6px 24px #07111928;color:#f6fafc;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+ .coastalGT #raceTitle{top:3vh;left:2vw;padding:13px 24px;width:clamp(300px,21vw,400px);box-sizing:border-box}
+ .coastalGT #raceTitle span{font:italic 900 clamp(18px,1.4vw,32px) Arial}
+ .coastalGT #raceTitle b{font:700 clamp(10px,.68vw,16px) Arial;letter-spacing:.23em;color:#ffc489}
+ .coastalGT #hud .bar{left:2vw;top:calc(3vh + clamp(80px,5vw,112px))}
+ .coastalGT #hud .bar .chips{padding:14px 20px;gap:20px;justify-content:space-between;width:clamp(300px,21vw,400px);box-sizing:border-box}
+ .coastalGT #hud .chip small{font-size:clamp(11px,.68vw,17px);color:#bcd3dd}
+ .coastalGT #hud .chip b{font-size:clamp(24px,1.65vw,44px)}
+ .coastalGT #hud .chip.big b{color:#ffc489}
+ .coastalGT #hud .bar>.chip{top:3vh!important;border-left:none;border-bottom:3px solid #ff8549;padding:10px 32px}
+ .coastalGT #hud .spd{bottom:4vh;right:2vw;padding:12px 26px 18px;min-width:clamp(180px,13vw,320px);border-left:0;border-right:5px solid #ff8549}
+ .coastalGT #hud #spd{font:italic 900 clamp(72px,5.4vw,140px)/1 Arial;letter-spacing:-.055em}
+ .coastalGT #hud .spd small,.coastalGT #hud .spd span{font-size:clamp(12px,.75vw,18px)}
+ .coastalGT #gearReadout{font:italic 800 clamp(16px,1vw,26px) Arial;color:#ffbe7d}
+ .coastalGT .nbar{width:100%;height:7px}
+ .coastalGT #mm{width:clamp(158px,11vw,270px);height:auto;left:2vw;bottom:4vh;border-radius:50%;background:#091925cf;border:2px solid #ffffff90}
+ .coastalGT #keysHelp{background:#0a1822bb;padding:9px 18px;font-size:clamp(10px,.65vw,15px);border-radius:4px}
+ .coastalGT #keysHelp span{font-size:inherit}
+ .coastalGT #hud .ibtn{width:48px;height:48px;background:#0b1b29cf}
+ .coastalGT #pp{top:16vh!important}
+ .coastalGT #cnt{font-size:clamp(64px,5vw,110px);text-shadow:0 4px 22px #12151b99}
+}
