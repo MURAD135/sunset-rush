@@ -47,12 +47,17 @@ try{
   const memories=[];for(let i=0;i<5;i++){await page.evaluate(()=>{__sunset.restart();__sunset.render();});memories.push((await state()).renderer);}
   assert.ok(memories.at(-1).geometries<=memories[1].geometries+3);assert.ok(memories.at(-1).textures<=memories[1].textures+1);checks.push('restarts do not grow GPU resource counts');
   await page.evaluate(()=>{__sunset.select(1);__sunset.start();__sunset.step(190);__sunset.step(65,{g:1,r:.5});__sunset.render();});await page.screenshot({path:'artifacts/race-desktop.png'});
+  // Keep SwiftShader's pixel workload bounded while sampling real frames from each preset.
+  const desktopViewport=page.viewportSize();
+  await page.setViewportSize({width:640,height:400});
   const performanceSamples=[];
   for(const quality of [0,1,2]){
+    const started=performance.now();
     await page.evaluate(q=>{__sunset.quality(q);__sunset.resetMetrics();},quality);await page.waitForFunction(()=>__sunset.state().frameTimes.length>=32,{},{timeout:60000});
     const sample=await state(),times=sample.frameTimes.slice(-30).sort((a,b)=>a-b);
-    performanceSamples.push({quality,renderer:sample.renderer,medianFrameMs:times[Math.floor(times.length/2)],p95FrameMs:times[Math.floor(times.length*.95)]});
+    performanceSamples.push({quality,samples:sample.frameTimes.length,collectionMs:performance.now()-started,renderer:sample.renderer,medianFrameMs:times[Math.floor(times.length/2)],p95FrameMs:times[Math.floor(times.length*.95)]});
   }
+  await page.setViewportSize(desktopViewport);
   await page.evaluate(()=>__sunset.track(0));await step(190);await step(90,{g:1});assert.ok((await state()).speed>15);checks.push('original classic track remains drivable');
   await page.evaluate(()=>{__sunset.track(6);__sunset.render();});checks.push('original fork/tunnel track builds');
   await page.locator('#back').click();await page.locator('#gm').click();await page.evaluate(()=>__sunset.manual(false));await page.waitForTimeout(250);await page.screenshot({path:'artifacts/menu-desktop.png'});
