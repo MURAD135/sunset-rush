@@ -884,7 +884,7 @@ seg('lp',['2 لفة','3 لفات','5 لفات'],1,i=>lps=[2,3,5][i]);
 try{const s=JSON.parse(saves.getItem('sunset-up'));if(s){UP=s.u;while(UP.length<5)UP.push(0);coins=s.c}}catch(e){}
 [0,1,2,3,4].forEach(j=>{const b=document.createElement('button');b.onclick=()=>{inspected={kind:'upgrade',id:j};refreshShop()};$('up').appendChild(b)});upUi();
 const IC={h:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',c:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',v:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',m:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',p:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'};
-let VB=preferences.vibrate===false?0:1,AUTO=preferences.auto?1:0,SS=preferences.sensitivity||1,rs2=0,DAILY=0,GL=0;
+let VB=preferences.vibrate===false?0:1,AUTO=preferences.auto?1:0,SS=preferences.sensitivity||1,DAILY=0,GL=0;
 try{if(navigator.vibrate){const v0=navigator.vibrate.bind(navigator);navigator.vibrate=n=>VB?v0(n):false}}catch(e){}
 $('back').innerHTML=IC.h;$('cmb').innerHTML=IC.c;$('psb').innerHTML=IC.p;$('gm').innerHTML=IC.h;
 const sI=()=>{$('snd').innerHTML=mute?IC.m:IC.v;$('tgS').setAttribute('aria-checked',String(!mute))},shw=(id,v)=>{$(id).hidden=!v};sI();
@@ -928,7 +928,18 @@ addEventListener('keydown',e=>{if(!e.repeat){if(e.code==='BracketRight')shift(1)
 
 seg('ss',['منخفضة','عادية','عالية'],[.8,1,1.25].indexOf(SS),i=>SS=[.8,1,1.25][i]);
 seg('cameraShake',['متوقف','خفيف','كامل'],[0,.35,1].indexOf(cameraShake),i=>{cameraShake=[0,.35,1][i];try{saves.setItem('sunset-camera-shake',cameraShake)}catch(e){}});
-$('rst').onclick=()=>{if(!rs2){rs2=1;$('rst').textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{rs2=0;$('rst').textContent='إعادة ضبط التقدم والعملات'},3000)}else{UP=[0,0,0,0,0];coins=0;svu();upUi();rs2=0;$('rst').textContent='تمت إعادة الضبط'}};
+const resetLabel='إعادة ضبط التقدم والعملات';
+let resetFeedback;
+$('rst').onclick=()=>{
+  if(!window.confirm(tr(resetLabel)+'?'))return;
+  UP=[0,0,0,0,0];
+  coins=0;
+  svu();
+  upUi();
+  $('rst').textContent=tr('تمت إعادة الضبط');
+  clearTimeout(resetFeedback);
+  resetFeedback=setTimeout(()=>{$('rst').textContent=tr(resetLabel);},3000);
+};
 $('pzRecover').onclick=()=>{paused=0;$('pz').hidden=true;input.clear();recoverCar();if(!mute)audio?.resume();};
 $('pzR').onclick=()=>{if(paused)pauseRace();};$('pzA').onclick=()=>{$('pz').hidden=true;reset()};$('pzG').onclick=()=>{$('pz').hidden=true;paused=0;setMode('garage')};
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{K.l=K.r=K.g=K.b=K.n=0});

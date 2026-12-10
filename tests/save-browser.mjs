@@ -11,7 +11,25 @@ try{
  await page.waitForFunction(()=>__sunset.save().status==='saved'&&__sunset.save().coins===350);await page.reload();await ready();assert.equal((await state()).coins,350);assert.equal((await state()).upgrades[0],1);checks.push('purchase autosaves atomically and survives reload');
  await page.locator('#mSet').click();assert.equal(await page.evaluate(()=>localStorage.getItem('sunset-local-guest')),null);await page.locator('#guestCreate').click();const guest=await page.evaluate(()=>JSON.parse(localStorage.getItem('sunset-local-guest')));assert.match(guest.id,/^guest-[a-f0-9]{32}$/);assert.equal(await page.locator('#guestCreate').isDisabled(),true);await page.locator('#driveMode button').nth(1).click();await page.locator('#tgS').click();
  const download=page.waitForEvent('download');await page.locator('#saveExport').click();const file=await download,text=await readFile(await file.path(),'utf8');assert.equal(JSON.parse(JSON.parse(text).data['sunset-preferences']).sport,true);assert.equal(JSON.parse(text).data['sunset-local-guest'],undefined);checks.push('real backup download includes preferences and excludes the optional local guest identity');
- await page.locator('#rst').click();await page.locator('#rst').click();assert.equal((await state()).coins,0);
+ const promptReset=async respond=>{
+   const pending=page.waitForEvent('dialog');
+   const click=page.locator('#rst').click();
+   const dialog=await pending;
+   assert.equal(dialog.type(),'confirm');
+   await respond(dialog);
+   await click;
+ };
+ await promptReset(dialog=>dialog.dismiss());
+ assert.equal((await state()).coins,350);
+ assert.equal((await state()).upgrades[0],1);
+ await promptReset(async dialog=>{
+   // The confirmation must still work after the old three-second deadline.
+   await new Promise(resolve=>setTimeout(resolve,3200));
+   await dialog.accept();
+ });
+ assert.equal((await state()).coins,0);
+ assert.equal((await state()).upgrades[0],0);
+ checks.push('reset cancels safely and accepts explicit confirmation after three seconds');
  page.on('dialog',d=>d.accept());const imported=page.waitForEvent('load');await page.locator('#saveFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(text)});await imported;await ready();assert.equal((await state()).coins,350);assert.equal((await state()).upgrades[0],1);assert.equal((await state()).stats.r,7);checks.push('confirmed import survives pagehide and reload without stale overwrite');
  await page.locator('#mSet').click();assert.ok(await page.locator('#driveMode button').nth(1).evaluate(e=>e.classList.contains('on')));assert.equal(await page.locator('#tgS').getAttribute('aria-checked'),'false');assert.equal(await page.locator('#guestCreate').isDisabled(),true);assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sunset-local-guest'))),guest);checks.push('mode and mute restore');checks.push('optional local guest survives reload/import without a cloud account or credential');
  await page.locator('#saveFile').setInputFiles({name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{bad')});await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('Could not'));assert.equal((await state()).coins,350);await page.evaluate(()=>__sunset.flush());assert.match(await page.locator('#saveStatus').textContent(),/Could not/);checks.push('corrupt import leaves profile intact and its error remains visible after autosave');
