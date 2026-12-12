@@ -1,5 +1,6 @@
 // Bounded readiness probe, used by CI before launching any browser tests.
-for(const url of [process.env.GAME_URL,process.env.PRODUCTION_URL]){
+const urls=process.argv.length>2?process.argv.slice(2):[process.env.GAME_URL,process.env.PRODUCTION_URL];
+for(const url of urls){
  if(!url)throw Error('Missing test-server URL');
  let ready=false;
  for(let attempt=0;attempt<50;attempt++){

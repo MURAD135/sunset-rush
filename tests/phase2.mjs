@@ -15,12 +15,14 @@ try{
  assert.ok(qualities[0].lowDetailRivals>=qualities[3].lowDetailRivals);assert.ok(qualities[0].dpr<qualities[3].dpr);
  assert.deepEqual(await page.evaluate(()=>{const{renderer,frameTimes,...p}=__sunset.state();return p;}),physics);
  checks.push('All four fixed quality presets render without changing simulation; distant rivals use LOD');
+ const buildsBeforeCycles=await page.evaluate(()=>__sunset.diagnostics().trackBuilds);
  const resources=[];
  for(let cycle=0;cycle<4;cycle++){
    await page.evaluate(()=>{for(const q of [2,1,0,3]){__sunset.quality(q);__sunset.render();}__sunset.quality(1);__sunset.restart();__sunset.render();});
    resources.push(await page.evaluate(()=>__sunset.diagnostics()));
  }
  assert.equal(resources.at(-1).trackBuilds,resources[0].trackBuilds);
+ assert.ok(resources.every(resource=>resource.trackBuilds===buildsBeforeCycles));
  assert.ok(resources.at(-1).geometries<=resources[1].geometries+2);assert.ok(resources.at(-1).textures<=resources[1].textures+1);assert.ok(resources.at(-1).programs<=resources[1].programs+1);
  checks.push('Coastal restarts reuse the track; repeated quality changes do not grow GPU object counts after warmup');
  await page.evaluate(()=>{__sunset.quality('auto');__sunset.manual(false);});
@@ -51,6 +53,21 @@ try{
  });
  const reference=JSON.parse(await readFile('docs/v3/phase1-results.json','utf8')).races[0];
  for(const key of Object.keys(race))assert.deepEqual(race[key],reference[key]);checks.push('A complete race and all five finish results match c81bccd exactly');
+ await racePage.goto(base+'/?test=1&case=track-cache#dynamic');await racePage.waitForFunction(()=>window.__sunset);
+ const previewBuilds=await racePage.evaluate(()=>{
+  const g=__sunset,builds=()=>g.diagnostics().trackBuilds;
+  g.quality(2);g.start();const gt=builds();
+  const changes=[gt];
+  g.restart();changes.push(builds());
+  g.select(1);g.restart();changes.push(builds());
+  g.restart();changes.push(builds());
+  g.select(0);g.restart();changes.push(builds());
+  g.track(0);changes.push(builds());
+  g.select(1);g.restart();changes.push(builds());
+  return changes.map(count=>count-gt);
+ });
+ assert.deepEqual(previewBuilds,[0,0,1,1,2,3,3]);
+ checks.push('GT coastal artwork rebuilds only when the preview variant changes; other tracks reuse the same geometry across car changes');
  await racePage.close();assert.deepEqual(errors,[]);
  await mkdir('artifacts/phase2',{recursive:true});await writeFile('artifacts/phase2/checks.json',JSON.stringify({checks,errors,qualities,resources,dynamic,race},null,2));console.log(JSON.stringify({checks,errors,race},null,2));
 }finally{await browser.close();}

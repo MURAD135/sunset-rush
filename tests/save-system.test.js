@@ -1,9 +1,34 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {SaveStore,SAVE_KEYS,DAMAGED_BACKUP_KEY,encodeSave,decodeSave,defaultStats} from '../src/save-system.js';
+import {normalizeEvents,scoreSeries} from '../src/events.js';
 const memory=()=>{const map=new Map();return{map,get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem(k,v){map.set(k,String(v));}};};
 const open=s=>new SaveStore(s,{schedule:()=>0,cancel:()=>{},now:()=>123});
 const wallet=(store,coins)=>store.setItem('sunset-up',JSON.stringify({u:[1,0,0,0,0],c:coins}));
 const coins=store=>JSON.parse(store.getItem('sunset-up')).c;
+test('cup payout stays paired with completion through failed writes, retries and slot recovery',async()=>{
+ const storage=memory(),store=open(storage),events=normalizeEvents({places:[5,5]});
+ const persist=()=>store.setItem('sunset-events',JSON.stringify(events));
+ const places=s=>JSON.parse(s.getItem('sunset-events')).places;
+ wallet(store,100);persist();assert.ok(store.flush());
+ const prize=scoreSeries(events,'coast',2,5);
+ assert.equal(prize,92);wallet(store,coins(store)+prize);persist();
+ const write=storage.setItem;
+ storage.setItem=()=>{throw Error('QuotaExceededError');};
+ assert.equal(await store.requestFlush(),false);
+ const previous=open(storage);
+ assert.equal(coins(previous),100);assert.deepEqual(places(previous),[5,5]);
+ storage.setItem=write;
+ assert.equal(scoreSeries(events,'coast',2,5),0);
+ assert.ok(await store.requestFlush());
+ const completed=open(storage);
+ assert.equal(coins(completed),192);assert.deepEqual(places(completed),[5,5,5]);
+ completed.setItem('sunset-streak','2');assert.ok(completed.flush());
+ storage.setItem(SAVE_KEYS[completed.slot],'damaged');
+ const recovered=open(storage);
+ assert.equal(recovered.status,'recovered');
+ assert.equal(coins(recovered),192);assert.deepEqual(places(recovered),[5,5,5]);
+ assert.equal(scoreSeries(JSON.parse(recovered.getItem('sunset-events')),'coast',2,5),0);
+});
 test('legacy wallet, stats, ghosts, quality and daily claim migrate together without deleting originals',()=>{
  const s=memory();s.setItem('sunset-up',JSON.stringify({u:[1,2,0],c:400}));s.setItem('sunset-st',JSON.stringify({...defaultStats(),cu:[6],xp:100}));s.setItem('sunset-g10','[[20,30,40]]');s.setItem('sunset-q','[3,1,0,1]');s.setItem('sunset-day','Fri Nov 13 2026');s.setItem('sunset-streak','3');
  const a=open(s);assert.equal(coins(a),400);assert.equal(JSON.parse(a.getItem('sunset-up')).u.length,5);assert.ok(a.flush());

@@ -77,3 +77,16 @@ docs/                   Inspection, plan, QA results and asset licenses
 Work lives on `feat/coastal-arcade-racing`. **Do not merge or deploy without the owner's approval.** No release tag or live deployment was created. An eventual deployment must upload the contents of `dist/`, rather than publish the repository source root. Relative asset URLs support a `/sunset-rush/` subpath.
 
 [MIT License](LICENSE) · © 2026 MURAD135. Third-party runtime licenses and asset provenance: [notices](docs/THIRD_PARTY_NOTICES.md).
+
+## Bug Reports & Feedback · الإبلاغ عن المشكلات والملاحظات
+
+Community feedback is welcome and helps improve Sunset Rush.
+
+When reporting an issue, please include:
+- Game version.
+- Operating system and hardware specifications.
+- Steps to reproduce the issue.
+- Expected and actual behavior.
+- Screenshots or recordings, if available.
+
+[Report an issue or suggest a feature](https://github.com/MURAD135/sunset-rush/issues)
