@@ -60,16 +60,29 @@ try{
      window.openedProfile={revision:s?.revision,status:s?.status,coins:s?.coins};
    },{once:true});
  });
+ // Headless Chromium keeps both tabs visible. Exercise the game's page
+ // lifecycle during shader startup only. The queued write and the pagehide
+ // flush both use real Web Locks. Resume both pages before either can commit.
+ const parked=await page.evaluate(()=>{
+   dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+   return __sunset.power();
+ });
+ let resumed;
  try{
-   // The module installs the storage listener before DOMContentLoaded. A slow
-   // first SwiftShader frame can delay load even after the profile is ready.
    await other.goto(base+'/?test=1',{waitUntil:'domcontentloaded'});
+   await other.waitForLoadState('load');
  }finally{
-   await page.evaluate(()=>window.releaseWriter());
+   resumed=await page.evaluate(()=>{
+     dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+     window.releaseWriter();
+     return __sunset.power();
+   });
  }
+ assert.equal(parked.pageHidden,true);
+ assert.equal(resumed.pageHidden,false);
+ assert.equal(resumed.rendered,parked.rendered);
  assert.equal(await page.evaluate(()=>window.writerCommit),true);
  await other.waitForFunction(()=>window.__sunset&&__sunset.save().status==='conflict',undefined,{polling:100});
- await other.waitForLoadState('load');
  const stale=await other.evaluate(async()=>{
    const rejected=await __sunset.flush();
    return {opened:window.openedProfile,flushed:rejected,status:__sunset.save().status,revision:__sunset.save().revision};
