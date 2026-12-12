@@ -9,6 +9,16 @@ import { runLane, verifyLane } from './ci-orchestration.mjs';
 
 const identity = { sha: 'fixture-sha', run: 'fixture-run', attempt: '1' };
 const node = source => [process.execPath, '-e', source];
+test('the 26 original checks match the independent inventory, including both effects passes',()=>{
+  const inventory=readFileSync('docs/CI_P0.md','utf8').split(/\r?\n/);
+  const original=inventory.filter(line=>/^\| (Unit|Race|Systems) \|/.test(line) && !line.includes('new infrastructure fixtures'))
+    .map(line=>line.split('`')[1]);
+  assert.equal(original.length,26);
+  const setup=new Set(['npm-ci','browser-deps','pinned-chrome','chrome-version','dev','preview','orchestration-fixtures']);
+  const commands=Object.values(plans).flat().filter(task=>!setup.has(task.id))
+    .map(({argv,env})=>(env?.EFFECTS_CAPTURE?'EFFECTS_CAPTURE='+env.EFFECTS_CAPTURE+' ':'')+argv.join(' '));
+  assert.deepEqual(commands,original);
+});
 const task = (id, source = '', requires = []) => ({ id, argv: node(source), requires });
 const temporary = t => {
   const root = mkdtempSync(path.join(tmpdir(), 'sunset-ci-fixture-'));

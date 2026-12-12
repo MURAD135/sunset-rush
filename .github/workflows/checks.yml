@@ -25,10 +25,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   race:
+    # A full rerun from checks refreshes both lanes and the gate. A failed
+    # unit test must still leave both independent browser lanes runnable.
+    needs: checks
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/browser-checks.yml
     with:
       lane: race
   systems:
+    needs: checks
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/browser-checks.yml
     with:
       lane: systems

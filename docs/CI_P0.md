@@ -52,4 +52,10 @@ The inventory comparison against the former workflow, after expanding npm aliase
 
 Run #98 spent roughly 13 minutes on the race commands through Phase 2 and stopped after about 17.5 minutes of browser execution. The initial estimate is **13–15 minutes** for Race and **8–15 minutes** for Systems, with about **22–32 runner-minutes** total including Unit and Verification. The critical path should be about **14–16 minutes** when hosted runners are available. The estimates assume the current runner class. Installing a second software browser adds setup work, while the production build and package are each built once. Final balance, queue effects, artifact sizes, and end-to-end cancellation behavior need a hosted run.
 
-The remaining save navigation timeout and real-frame timing margin are P1 and P2 work. P0 exposes their failures alongside independent results. Local fixtures exercise the orchestration and gate with controlled processes. They provide no hosted game-test results.
+## P1 and P2 follow-up
+
+Run #99 exposed independent Save and Calendar failures. The second tab now reads the same profile generation under a real Web Lock before the writer commits. The test verifies conflict, failed stale flush, durable revision, preferences and eventual load. Cup rewards now settle before the mission check. Calendar seeds the unclaimed missions and keeps native browser timing for animations and input.
+
+The command logs for Save, Calendar and desktop gameplay include elapsed milliseconds, outstanding requests, page lifecycle, WebGL context events, save readiness and real frame progress. At 640 × 400, High used 56.4 seconds of the 60-second budget in run #99. Only frame sampling uses 480 × 300. The test checks canvas resizing in both directions and still requires 32 real samples per preset.
+
+The unit job now checks this 26-command inventory against the execution plan. Both browser lanes start together once that job finishes, even when it fails. This adds the unit job duration to the critical path. Re-running the unit job and its dependents refreshes all required evidence for a new attempt. The aggregate still requires all three successful job outcomes and matching evidence for every command.

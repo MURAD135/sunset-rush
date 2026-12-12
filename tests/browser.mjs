@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
+import {tracePage} from './ci-diagnostics.mjs';
 const base=process.env.GAME_URL||'http://localhost:5173';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 await mkdir('artifacts',{recursive:true});
@@ -9,6 +10,7 @@ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
 const state=()=>page.evaluate(()=>window.__sunset.state());
 const step=(n,keys={})=>page.evaluate(([n,k])=>window.__sunset.step(n,k),[n,keys]);
 try{
+  await tracePage(page,'desktop');
   await page.goto(base+'/?test=1');await page.waitForFunction(()=>window.__sunset);
   await page.evaluate(()=>{window.__sunset.quality(1);window.__sunset.start();});
   await step(190);assert.equal((await state()).state,'go');checks.push('countdown');
@@ -49,15 +51,35 @@ try{
   await page.evaluate(()=>{__sunset.select(1);__sunset.start();__sunset.step(190);__sunset.step(65,{g:1,r:.5});__sunset.render();});await page.screenshot({path:'artifacts/race-desktop.png'});
   // Keep SwiftShader's pixel workload bounded while sampling real frames from each preset.
   const desktopViewport=page.viewportSize();
-  await page.setViewportSize({width:640,height:400});
+  const resizeForSampling=async viewport=>{
+    await page.setViewportSize(viewport);
+    // The Playwright viewport can change before Three.js processes resize.
+    await page.waitForFunction(({width,height})=>{
+      const {canvas,dpr}=__sunset.diagnostics();
+      return innerWidth===width && innerHeight===height &&
+        canvas[0]===Math.floor(width*dpr) && canvas[1]===Math.floor(height*dpr);
+    },viewport);
+  };
   const performanceSamples=[];
-  for(const quality of [0,1,2]){
-    const started=performance.now();
-    await page.evaluate(q=>{__sunset.quality(q);__sunset.resetMetrics();},quality);await page.waitForFunction(()=>__sunset.state().frameTimes.length>=32,{},{timeout:60000});
-    const sample=await state(),times=sample.frameTimes.slice(-30).sort((a,b)=>a-b);
-    performanceSamples.push({quality,samples:sample.frameTimes.length,collectionMs:performance.now()-started,renderer:sample.renderer,medianFrameMs:times[Math.floor(times.length/2)],p95FrameMs:times[Math.floor(times.length*.95)]});
+  try{
+    // High took 56-57s of the 60s budget at 640x400 on hosted software GL.
+    await resizeForSampling({width:480,height:300});
+    for(const quality of [0,1,2]){
+      const started=performance.now();
+      const canvas=await page.evaluate(q=>{
+        __sunset.quality(q);__sunset.resetMetrics();return __sunset.diagnostics().canvas;
+      },quality);
+      console.log('Starting frame collection',{quality,canvas});
+      await page.waitForFunction(()=>__sunset.state().frameTimes.length>=32,{},{timeout:60000});
+      const sample=await state(),times=sample.frameTimes.slice(-30).sort((a,b)=>a-b);
+      assert.ok(sample.frameTimes.length>=32 && times.every(ms=>Number.isFinite(ms)&&ms>0));
+      performanceSamples.push({quality,canvas,samples:sample.frameTimes.length,collectionMs:performance.now()-started,renderer:sample.renderer,medianFrameMs:times[Math.floor(times.length/2)],p95FrameMs:times[Math.floor(times.length*.95)]});
+      console.log('Frame collection complete',performanceSamples.at(-1));
+    }
+  }finally{
+    await resizeForSampling(desktopViewport);
   }
-  await page.setViewportSize(desktopViewport);
+  assert.deepEqual(page.viewportSize(),desktopViewport);
   await page.evaluate(()=>__sunset.track(0));await step(190);await step(90,{g:1});assert.ok((await state()).speed>15);checks.push('original classic track remains drivable');
   await page.evaluate(()=>{__sunset.track(6);__sunset.render();});checks.push('original fork/tunnel track builds');
   await page.locator('#back').click();await page.locator('#gm').click();await page.evaluate(()=>__sunset.manual(false));await page.waitForTimeout(250);await page.screenshot({path:'artifacts/menu-desktop.png'});

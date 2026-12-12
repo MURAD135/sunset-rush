@@ -38,6 +38,7 @@ jobs:
           path: |
             artifacts/**/*.json
             artifacts/**/*.png
+            artifacts/**/*.jpg
             artifacts/*.log
             docs/v3/phase3/*browser.json
             !artifacts/ci-results/**

@@ -1,10 +1,13 @@
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {SAVE_KEYS,decodeSave} from '../src/save-system.js';
+import {tracePage} from './ci-diagnostics.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 await mkdir('artifacts/phase3',{recursive:true});
 const errors=[],checks=[],base=process.env.GAME_URL||'http://127.0.0.1:5173';
 try{
  const context=await browser.newContext({viewport:{width:800,height:600},locale:'en-US'}),page=await context.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
  await page.addInitScript(()=>{if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');localStorage.setItem('sunset-up',JSON.stringify({u:[0,0,0,0,0],c:500}));localStorage.setItem('sunset-st',JSON.stringify({r:7,cu:[6],xp:200}));localStorage.setItem('sunset-day',new Date().toDateString());}});
+ await tracePage(page,'writer');
  const ready=()=>page.waitForFunction(()=>window.__sunset&&__sunset.save().status==='saved');const state=()=>page.evaluate(()=>__sunset.save());
  await page.goto(base+'/?test=1');await ready();assert.equal((await state()).coins,500);assert.equal((await state()).stats.r,7);assert.deepEqual((await state()).stats.cu,[6]);checks.push('legacy migration retains wallet, races and unlocked car');
  await page.locator('#mGar').click();await page.locator('#tb button').nth(4).click();await page.locator('#up button').first().click();await page.locator('#buyItem').click();
@@ -38,12 +41,56 @@ try{
  await page.evaluate(()=>{const request=navigator.locks.request.bind(navigator.locks);window.restoreLocks=()=>navigator.locks.request=request;navigator.locks.request=()=>Promise.reject(new DOMException('Lock unavailable','SecurityError'));});
  await page.locator('#driveMode button').nth(1).click();await page.waitForFunction(()=>__sunset.save().status==='unavailable');assert.ok(await page.locator('#saveNotice').isVisible());
  assert.equal((await state()).coins,350);await page.evaluate(async()=>{restoreLocks();await __sunset.flush();});assert.equal((await state()).status,'saved');checks.push('denied Web Lock reports unsaved state without unhandled rejection and retries safely');
- const other=await context.newPage();other.on('pageerror',e=>errors.push(e.message));await other.goto(base+'/?test=1');await other.waitForFunction(()=>window.__sunset);
- // Poll both states in Node: Promise.any leaves a losing page poll alive across
- // reload, which can throw in the next document before the test hook exists.
- let states=[];const deadline=Date.now()+30000;
- do{states=await Promise.all([state(),other.evaluate(()=>__sunset.save())]);if(states.some(s=>s.status==='conflict'))break;await new Promise(resolve=>setTimeout(resolve,100));}while(Date.now()<deadline);
- assert.ok(states.some(s=>s.status==='conflict'));checks.push('second tab makes the stale writer read-only');await other.close();
+ const other=await context.newPage();
+ await tracePage(other,'stale');
+ other.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
+ // Hold the real profile lock until both tabs have read the same generation.
+ // Queue the original tab's distinct preference change first, ahead of any autosave.
+ const initial=await page.evaluate(()=>new Promise((resolve,reject)=>{
+   navigator.locks.request('sunset-rush-profile',()=>new Promise(release=>{
+     window.releaseWriter=release;
+     __sunset.driving(false);
+     window.writerCommit=__sunset.flush();
+     resolve(__sunset.save().revision);
+   })).catch(reject);
+ }));
+ await other.addInitScript(()=>{
+   document.addEventListener('DOMContentLoaded',()=>{
+     const s=window.__sunset?.save();
+     window.openedProfile={revision:s?.revision,status:s?.status,coins:s?.coins};
+   },{once:true});
+ });
+ try{
+   // The module installs the storage listener before DOMContentLoaded. A slow
+   // first SwiftShader frame can delay load even after the profile is ready.
+   await other.goto(base+'/?test=1',{waitUntil:'domcontentloaded'});
+ }finally{
+   await page.evaluate(()=>window.releaseWriter());
+ }
+ assert.equal(await page.evaluate(()=>window.writerCommit),true);
+ await other.waitForFunction(()=>window.__sunset&&__sunset.save().status==='conflict',undefined,{polling:100});
+ await other.waitForLoadState('load');
+ const stale=await other.evaluate(async()=>{
+   const rejected=await __sunset.flush();
+   return {opened:window.openedProfile,flushed:rejected,status:__sunset.save().status,revision:__sunset.save().revision};
+ });
+ assert.deepEqual(stale.opened,{revision:initial,status:'saved',coins:350});
+ assert.equal(stale.status,'conflict');
+ assert.equal(stale.revision,initial);
+ assert.equal(stale.flushed,false);
+ const writer=await page.evaluate(keys=>navigator.locks.request('sunset-rush-profile',()=>{
+   const {revision,status}=__sunset.save();
+   return {revision,status,slots:keys.map(k=>localStorage.getItem(k))};
+ }),SAVE_KEYS);
+ const durable=writer.slots.filter(Boolean).map(raw=>decodeSave(raw)).sort((a,b)=>b.revision-a.revision)[0];
+ assert.equal(writer.status,'saved');
+ assert.ok(writer.revision>initial);
+ assert.equal(durable.revision,writer.revision);
+ assert.equal(JSON.parse(durable.data['sunset-preferences']).sport,false);
+ assert.equal(JSON.parse(durable.data['sunset-up']).c,350);
+ console.log('Profile revisions', {writer:writer.revision,stale:stale.revision,durable:durable.revision});
+ checks.push('second tab makes the stale writer read-only');
+ await other.close();
  await page.reload();await ready();assert.equal((await state()).stats.r,7);assert.equal((await state()).coins,350);checks.push('daily award does not repeat on reload');
  await page.locator('#mSet').click();await page.locator('#saveStatus').scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/phase3/save-settings.png'});
  assert.deepEqual(errors,[]);await mkdir('artifacts/phase3',{recursive:true});await writeFile('artifacts/phase3/save-browser.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
